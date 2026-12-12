@@ -33,7 +33,7 @@ class ParkingGateIn(models.TransientModel):
     def _notice(self, title, message, action_id):
         return {"type": "ir.actions.client", "tag": "display_notification", "params": {
             "title": title, "message": message, "type": "success", "sticky": False,
-            "next": self.env.ref(action_id)._get_action_dict(),
+            "next": {**self.env.ref(action_id)._get_action_dict(), "target": "main"},
         }}
 
 
@@ -64,8 +64,8 @@ class ParkingGateOut(models.TransientModel):
         ticket = self.env["parking.ticket"]._find_parked(self.query)
         self.write({"ticket_id": ticket.id, "estimated_exit_at": fields.Datetime.now(),
                     "received": False, "method": False})
-        return {"type": "ir.actions.act_window", "res_model": self._name, "res_id": self.id,
-                "name": _("Xác nhận xe ra"), "view_mode": "form", "views": [(False, "form")], "target": "current"}
+        return {**self.env.ref("uth_parking.action_gate_out")._get_action_dict(),
+                "res_id": self.id, "target": "main"}
 
     def action_confirm(self):
         self.ensure_one()
