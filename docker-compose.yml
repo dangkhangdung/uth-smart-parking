@@ -1,0 +1,54 @@
+name: uth-smart-parking
+x-odoo: &odoo
+  image: odoo:19.0
+  environment:
+    HOST: db
+    USER: ${POSTGRES_USER:-odoo}
+    PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  volumes:
+    - odoo-data:/var/lib/odoo
+    - ./addons:/mnt/extra-addons:ro
+    - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+    - ./scripts:/opt/parking:ro
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: uth_parking
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql/data
+  init:
+    <<: *odoo
+    environment:
+      HOST: db
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PARKING_ADMIN_PASSWORD: ${PARKING_ADMIN_PASSWORD:?Set PARKING_ADMIN_PASSWORD in .env}
+      PARKING_DEMO_PASSWORD: ${PARKING_DEMO_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - bash
+      - -ec
+      - |
+        /entrypoint.sh odoo -d uth_parking -i uth_parking --without-demo=all --load-language=vi_VN --stop-after-init
+        /entrypoint.sh odoo shell -d uth_parking --no-http < /opt/parking/initialize.py
+  odoo:
+    <<: *odoo
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${PARKING_PORT:-8069}:8069"
+    restart: unless-stopped
+volumes:
+  db-data:
+  odoo-data:
