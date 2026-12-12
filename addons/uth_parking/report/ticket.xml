@@ -1,0 +1,22 @@
+<odoo>
+<record id="action_ticket_print" model="ir.actions.report">
+<field name="name">Phiếu gửi xe</field><field name="model">parking.ticket</field>
+<field name="report_type">qweb-html</field><field name="report_name">uth_parking.ticket_print</field>
+<field name="binding_model_id" ref="model_parking_ticket"/><field name="binding_type">report</field>
+</record>
+<template id="ticket_print">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="ticket">
+            <t t-call="web.basic_layout">
+            <div class="page">
+                <h1>UTH Smart Parking</h1><h2>Phiếu gửi xe</h2>
+                <p>Mã vé <strong t-field="ticket.name"/></p><p>Biển số <strong t-field="ticket.plate"/></p>
+                <p>Khu vực <span t-field="ticket.zone_id"/></p><p>Giờ vào <span t-field="ticket.entry_at"/></p>
+                <p>Giờ ra <span t-field="ticket.exit_at"/></p><p>Trạng thái <span t-field="ticket.state"/></p>
+                <p>Phí gửi xe <span t-field="ticket.fee"/> VNĐ</p><p>Phương thức <span t-field="ticket.method"/></p>
+            </div>
+            </t>
+        </t>
+    </t>
+</template>
+</odoo>

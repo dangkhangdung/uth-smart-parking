@@ -1,0 +1,8 @@
+<odoo noupdate="1">
+    <record id="fee" model="parking.config"><field name="fee">5000</field></record>
+    <record id="zone_a" model="parking.zone"><field name="code">A</field><field name="name">Khu A</field><field name="capacity">400</field></record>
+    <record id="zone_b" model="parking.zone"><field name="code">B</field><field name="name">Khu B</field><field name="capacity">350</field></record>
+    <record id="zone_c" model="parking.zone"><field name="code">C</field><field name="name">Khu C</field><field name="capacity">250</field></record>
+    <record id="seq_ticket" model="ir.sequence"><field name="name">Vé giữ xe</field><field name="code">parking.ticket</field><field name="prefix">UTH-</field><field name="padding">6</field><field name="company_id" eval="False"/></record>
+    <record id="seq_payment" model="ir.sequence"><field name="name">Thanh toán gửi xe</field><field name="code">parking.payment</field><field name="prefix">UTH-P-</field><field name="padding">6</field><field name="company_id" eval="False"/></record>
+</odoo>

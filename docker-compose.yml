@@ -39,7 +39,7 @@ services:
       - bash
       - -ec
       - |
-        /entrypoint.sh odoo -d uth_parking -i uth_parking --without-demo=all --load-language=vi_VN --stop-after-init
+        /entrypoint.sh odoo -d uth_parking -i uth_parking --without-demo=True --load-language=vi_VN --stop-after-init
         /entrypoint.sh odoo shell -d uth_parking --no-http < /opt/parking/initialize.py
   odoo:
     <<: *odoo

@@ -1,0 +1,16 @@
+<odoo>
+    <record id="privilege_parking" model="res.groups.privilege">
+        <field name="name">UTH Smart Parking</field>
+        <field name="category_id" ref="base.module_category_services"/>
+    </record>
+    <record id="group_parking_staff" model="res.groups">
+        <field name="name">Nhân viên bãi xe</field>
+        <field name="privilege_id" ref="privilege_parking"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="group_parking_admin" model="res.groups">
+        <field name="name">Quản trị bãi xe</field>
+        <field name="privilege_id" ref="privilege_parking"/>
+        <field name="implied_ids" eval="[(4, ref('group_parking_staff'))]"/>
+    </record>
+</odoo>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="uth_parking.Dashboard">
+        <main class="o_uth_parking">
+            <header class="uth-hero">
+                <div><p>VẬN HÀNH BÃI XE MÁY</p><h1>UTH Smart Parking</h1><span>Tổng quan sức chứa và lượt gửi xe</span></div>
+                <div class="uth-actions">
+                    <button class="btn btn-light" t-on-click="() => this.openGate('in')"><i class="fa fa-sign-in" aria-hidden="true"/> Xe vào</button>
+                    <button class="btn btn-outline-light" t-on-click="() => this.openGate('out')"><i class="fa fa-sign-out" aria-hidden="true"/> Xe ra</button>
+                </div>
+            </header>
+            <div class="uth-toolbar"><h2>Tổng quan</h2><button type="button" class="btn btn-outline-primary" t-on-click="load" t-att-disabled="state.busy"><i class="fa fa-refresh" aria-hidden="true"/> Làm mới</button></div>
+            <p t-if="state.busy" role="status">Đang tải số liệu…</p>
+            <p t-if="state.error" class="alert alert-danger" role="alert" t-esc="state.error"/>
+            <t t-if="state.data">
+                <section class="uth-grid uth-metrics">
+                    <article t-foreach="metrics" t-as="metric" t-key="metric[0]" class="uth-card uth-metric">
+                        <div><p t-esc="metric[0]"/><strong t-esc="metric[1]"/></div>
+                        <i t-att-class="'fa ' + metric[2]" aria-hidden="true"/>
+                    </article>
+                </section>
+                <div class="uth-grid uth-charts">
+                    <section t-foreach="charts" t-as="chart" t-key="chart.name" class="uth-card">
+                        <h2 t-esc="chart.name"/>
+                        <p t-if="!chart.money" class="uth-legend">Xanh dương: xe vào · Xanh ngọc: xe ra</p>
+                        <div t-foreach="chart.rows" t-as="row" t-key="row.label" class="uth-plot">
+                            <small t-esc="row.label"/>
+                            <div class="uth-bars">
+                                <div t-foreach="chart.keys" t-as="key" t-key="key" class="uth-bar-row">
+                                    <div class="uth-track" aria-hidden="true"><div t-att-class="'uth-bar uth-' + key" t-att-style="'width:' + this.percent(chart.rows, chart.keys, row[key]) + '%'"/></div>
+                                    <span t-att-aria-label="chart.money ? 'Doanh thu' : (key === 'entered' ? 'Xe vào' : 'Xe ra')" t-esc="this.formatValue(row[key], chart.money)"/>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <section class="uth-card uth-area">
+                    <h2>Tình trạng khu vực</h2>
+                    <div class="uth-grid uth-zones">
+                        <div t-foreach="state.data.zones" t-as="z" t-key="z.id" class="uth-zone">
+                            <h3 t-esc="z.name"/>
+                            <p t-if="!z.active" class="text-muted">Ngừng hoạt động</p>
+                            <t t-else="">
+                                <p><strong t-esc="z.parked_count"/> / <t t-esc="z.capacity"/> xe · <t t-esc="z.free_count"/> chỗ trống</p>
+                                <progress t-att-value="z.parked_count" t-att-max="z.capacity" t-att-aria-label="'Sức chứa ' + z.name"/>
+                                <p t-if="!z.free_count" class="text-danger">Đã đầy</p>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+                <section class="uth-card">
+                    <div class="uth-toolbar"><h2>Lượt gửi gần đây</h2><label>Khoảng thời gian
+                        <select class="form-select" t-on-change="changeRange" t-att-disabled="state.busy" t-att-value="state.days">
+                            <option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option>
+                        </select>
+                    </label></div>
+                    <p t-if="!state.data.recent.length" class="text-muted">Chưa có lượt gửi trong khoảng này.</p>
+                    <div t-else="" class="table-responsive"><table class="table uth-table"><thead><tr><th>Mã vé</th><th>Biển số</th><th>Khu vực</th><th>Giờ vào</th><th>Trạng thái</th></tr></thead><tbody>
+                        <tr t-foreach="state.data.recent" t-as="row" t-key="row.id"><td t-esc="row.name"/><td t-esc="row.plate"/><td t-esc="row.zone_id[1]"/><td t-esc="this.formatDate(row.entry_at)"/>
+                        <td><span t-att-class="'uth-status uth-state-' + row.state" t-esc="this.stateLabel(row.state)"/></td></tr>
+                    </tbody></table></div>
+                </section>
+            </t>
+        </main>
+    </t>
+</templates>
