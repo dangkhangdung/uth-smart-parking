@@ -1,5 +1,7 @@
 # QA hồi quy UTH Smart Parking
 
+> Đây là báo cáo hồi quy V2. Các mục SEC mô tả quyền tại thời điểm đợt thử. Trong bản bàn giao, bảo vệ được mở báo cáo và nghiệp vụ bãi xe theo nhóm, còn quản lý tài khoản bị giới hạn. [Báo cáo bàn giao hiện tại](docs/test-report.md)
+
 Ngày 13/12/2026, giờ Việt Nam. Môi trường Windows, Docker Compose, Odoo Community 19.0-20261203, PostgreSQL 16 và Chrome qua Playwright.
 
 Đã đọc `TEST_REPORT.md`, kiểm tra Git diff và tái hiện luồng trên ứng dụng trước khi sửa. Các bài kiểm thử có ghi dữ liệu dùng Compose QA tại cổng 8071, database `uth_parking_test` hoặc database trống `uth_parking_v2_batch`. Bộ dữ liệu số lượng lớn chạy qua wizard và ORM rồi được hoàn tác. Các phép kiểm tra trên cổng 8069 dùng dữ liệu nghiệp vụ chỉ đọc.

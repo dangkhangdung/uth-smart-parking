@@ -1,5 +1,7 @@
 # Kiểm thử UTH Smart Parking
 
+> Đây là báo cáo đợt kiểm thử nền. Số lượng bài test và quyền bãi xe phản ánh cấu hình lúc chạy. Bản bàn giao hiện tại có ma trận riêng. [Báo cáo bàn giao hiện tại](docs/test-report.md)
+
 Ngày 13/12/2026, giờ Việt Nam. Môi trường Windows, Odoo Community 19.0-20261203 và PostgreSQL 16.16. Bộ kiểm thử ORM dùng database `uth_parking_test`. Kiểm thử trình duyệt có ghi dữ liệu và kiểm thử đồng thời dùng Compose project `uth-parking-qa` tại cổng 8071. Database phục vụ cổng 8069 được kiểm tra bằng truy vấn chỉ đọc trước và sau cập nhật.
 
 ## Vấn đề phát hiện và xử lý

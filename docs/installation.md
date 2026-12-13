@@ -91,6 +91,15 @@ Mở Docker Desktop trước. Chạy `docker compose up -d` để bật hoặc `
 | Odoo đang `starting` hoặc trình duyệt chưa kết nối được | Chờ thêm rồi chạy `docker compose ps -a` và `docker compose logs --tail 60 odoo`. `init` thoát với mã 0 là bình thường. |
 | Sai mật khẩu | Kiểm tra đúng tài khoản và đúng cổng của bản cài cục bộ. Nếu đã đổi mật khẩu trong Odoo, dùng mật khẩu hiện tại. Sửa `.env` sau khi đã khởi tạo database không đổi mật khẩu trong Odoo. |
 
+## Checklist trước khi bàn giao cho nhóm
+
+- Chủ repo mời từng tài khoản GitHub. Thành viên chấp nhận lời mời trước khi clone.
+- Trong VS Code, dùng **File → Open Folder** rồi chọn thư mục có `README.md` và `docker-compose.yml`. Mở Terminal tích hợp tại thư mục đó.
+- Kiểm tra `init` kết thúc mã 0 và cả Odoo lẫn PostgreSQL báo `healthy`. Sau đó đăng nhập bằng tài khoản cục bộ.
+- Thử một lượt xe vào và xe ra trên bản của mình. Đối chiếu 5.000 VNĐ trong Lịch sử giao dịch.
+- Nếu gặp lỗi, gửi lệnh đã chạy, thông báo lỗi và kết quả `docker compose ps -a` cho nhóm. Che mật khẩu và giá trị trong `.env` trước khi gửi ảnh hoặc log.
+- Xem [báo cáo kiểm thử bàn giao](test-report.md) để biết các tình huống đã kiểm tra và cách chạy lại trên môi trường riêng.
+
 ## Cập nhật module
 
 Sao lưu dữ liệu theo mục bên dưới trước khi lấy mã mới. Chạy các lệnh trong thư mục clone. Nếu Git báo nhánh đã rẽ hoặc có xung đột, xử lý thay đổi cục bộ trước khi cập nhật addon.

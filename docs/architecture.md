@@ -21,7 +21,7 @@ Odoo áp dụng ACL theo hai nhóm. Các thao tác cổng xác minh quyền và 
 
 Hai nhóm được cấp quyền vận hành bãi xe như nhau. RPC quản lý tài khoản chỉ mở cho quản trị bãi xe và chỉ thay đổi tài khoản bảo vệ trong cùng công ty với bộ quyền vận hành. Màn hình quản trị dùng `res.users` và lưu nhật ký theo công ty. Mật khẩu được truyền vào cơ chế băm của Odoo, còn khóa tài khoản thu hồi phiên đăng nhập cũ. Bảo vệ đổi mật khẩu của chính mình bằng xác thực mật khẩu hiện tại.
 
-Custom addon cung cấp thanh điều hướng riêng, chọn Dashboard khi đăng nhập và giới hạn các ứng dụng được trả về từ menu Odoo. Các tài khoản vận hành chỉ tải được tác vụ bãi xe. Record Rules giới hạn dữ liệu của các ứng dụng ngoài phạm vi, đồng thời để lại quyền đọc liên hệ của chính tài khoản và công ty phục vụ phiên làm việc. Nhóm quản trị hệ thống có lối vào Thiết lập Odoo riêng.
+Custom addon cung cấp thanh điều hướng riêng, chọn Dashboard khi đăng nhập và giới hạn các ứng dụng được trả về từ menu Odoo. Các tài khoản vận hành chỉ tải được tác vụ bãi xe. Record Rules giới hạn dữ liệu của các ứng dụng ngoài phạm vi, đồng thời để lại quyền đọc liên hệ của chính tài khoản và công ty phục vụ phiên làm việc. Nhóm quản trị hệ thống có lối vào Thiết lập Odoo riêng. Màn hình chào mừng OdooBot được bỏ qua cho tài khoản vận hành bị giới hạn Thảo luận để tránh lỗi sau khi đăng nhập.
 
 Các thao tác thay đổi chỗ trống cập nhật một cột phiên bản trên khu vực trong cùng transaction. Xe vào cũng khóa xe, còn thao tác trả/hủy khóa vé. Khi hai giao dịch dùng cùng ảnh chụp dữ liệu, PostgreSQL phát hiện xung đột và cơ chế retry Odoo kiểm tra lại trên dữ liệu mới. Chỉ mục duy nhất có điều kiện bảo vệ vé đang gửi. Ràng buộc duy nhất theo vé bảo vệ thanh toán.
 

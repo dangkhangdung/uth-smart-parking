@@ -21,8 +21,9 @@ erDiagram
 | `parking.zone` | Mã duy nhất, sức chứa dương, sức chứa mới tối thiểu bằng số xe đang gửi |
 | `parking.ticket` | Mã tự tăng, tối đa một vé đang gửi cho mỗi xe, chụp phí/biển số tại lúc nhận và lưu người thao tác |
 | `parking.payment` | Một giao dịch thành công trên mỗi vé, số tiền và giờ thu cố định theo xác nhận trả xe |
-| `parking.config` | Một bản ghi mức phí tham chiếu 5.000 VNĐ/lượt dành cho quản trị viên xem |
+| `parking.config` | Một bản ghi tham chiếu mức phí cố định 5.000 VNĐ/lượt, chỉ đọc với tài khoản vận hành |
 | `parking.operator` | Hồ sơ nhân sự parking liên kết nhân viên Odoo và tùy chọn tài khoản đăng nhập |
+| `parking.account.event` | Nhật ký quản trị tài khoản theo công ty, người thực hiện, tài khoản chịu tác động và thời điểm tạo |
 
 Cột datetime được Odoo lưu theo UTC và hiển thị theo múi giờ tài khoản. PostgreSQL giữ dữ liệu của các module Odoo, còn filestore giữ nội dung tệp đính kèm.
 

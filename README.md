@@ -22,7 +22,7 @@ Xem [hướng dẫn sử dụng](docs/user-guide.md) để thử xe vào, xe ra 
 
 - Nhận xe theo biển số, phát mã vé bằng Odoo Sequence và ghi phí cố định 5.000 VNĐ/lượt vào vé mới.
 - Tra vé theo biển số hoặc mã vé, xác nhận đã thu tiền mặt hay chuyển khoản, hoàn tất vé và trả lại chỗ trong cùng giao dịch.
-- Quản lý xe máy theo biển số, hãng, dòng xe và màu. Quản lý khu vực và nhân viên liên kết Employees. Quản trị viên có thể xem mức phí và hủy vé đang gửi kèm lý do.
+- Quản lý xe máy theo biển số, hãng, dòng xe và màu. Quản lý khu vực và nhân viên liên kết Employees. Tài khoản vận hành có thể xem mức phí và hủy vé đang gửi kèm lý do.
 - Dashboard OWL, báo cáo doanh thu và lượt gửi bằng Pivot/Graph/List, phiếu gửi xe QWeb in từ trình duyệt.
 - Khi bật chế độ trình diễn, hệ thống nạp 120 xe, 500 lượt gửi và hai tài khoản mẫu vào ba khu A, B và C.
 
@@ -36,6 +36,13 @@ Xem [hướng dẫn sử dụng](docs/user-guide.md) để thử xe vào, xe ra 
 | `screenshots/` | Ảnh chụp trình duyệt từ ứng dụng |
 | `docs/` | [Cài đặt và sao lưu](docs/installation.md), [kiến trúc](docs/architecture.md), [dữ liệu](docs/database.md), [nghiệp vụ](docs/business-process.md), [sử dụng](docs/user-guide.md) |
 
-Xem kết quả mới nhất trong [TEST_REPORT.md](TEST_REPORT.md).
+## Báo cáo và kiểm thử
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [Báo cáo bàn giao](docs/test-report.md) | Kết quả trên bản clone mới, đối chiếu dữ liệu và lệnh chạy lại. Bắt đầu từ đây khi kiểm tra bản trên GitHub. |
+| [Kiểm thử nền](TEST_REPORT.md) | Lỗi nghiệp vụ đã sửa, toàn vẹn dữ liệu và số đo Dashboard. |
+| [Hồi quy V2](QA_REPORT_V2.md) | Gửi lặp, mất kết nối, tranh chấp, khởi động lại và dữ liệu số lượng lớn. |
+| [Kiểm thử UI/UX](FINAL_QA_UIUX_REPORT.md) | Ảnh trước/sau, ma trận màn hình và giới hạn của đợt giao diện. |
 
 Phạm vi hiện tại là một bãi xe máy dùng chung với các khu A/B/C. Các giao dịch chuyển khoản được nhân viên xác nhận thủ công. Trước khi đưa vào vận hành thực tế, cần thiết lập tài khoản riêng, phân quyền và quy trình đối soát, sao lưu định kỳ.

@@ -1,5 +1,7 @@
 # Kiểm thử giao diện và hồi quy UTH Smart Parking
 
+> Đây là báo cáo UI/UX trước khi hoàn tất sidebar. Mục Sinh viên và một số giới hạn báo cáo trong bảng là kết quả của giao diện tại thời điểm đó. Bản bàn giao đã gỡ màn hình Sinh viên và kiểm thử lại điều hướng. [Báo cáo bàn giao hiện tại](docs/test-report.md)
+
 Ngày 13/12/2026, giờ Việt Nam. Môi trường Windows, Docker Compose, Odoo Community 19, PostgreSQL 16 và Chrome qua Playwright. Các ca nhận xe, thanh toán, hủy vé và tranh chấp chạy trên cổng QA 8071 hoặc database kiểm thử. Cổng 8069 được kiểm tra sau khi cập nhật module, dùng dữ liệu nghiệp vụ chỉ đọc.
 
 Đã đối chiếu mã nguồn và báo cáo `TEST_REPORT.md`, `QA_REPORT_V2.md`. Đợt này mở 21 màn hình trước và sau chỉnh sửa ở mỗi kích thước 1920 × 1080, 1366 × 768, 1024 × 768 và 390 × 844. Bản tại cổng 8069 được mở lại đủ 21 màn hình ở 1366 × 768 và 390 × 844.

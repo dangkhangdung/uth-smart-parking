@@ -9,8 +9,8 @@ flowchart LR
     Staff --> Ops(["Xem tình trạng bãi xe"])
     Manager["Quản trị viên bãi xe"] --> Staff
     Manager --> Master(["Quản lý hồ sơ, nhân viên và khu vực"])
-    Manager --> Cancel(["Hủy vé đang gửi kèm lý do"])
-    Manager --> Rev(["Xem báo cáo và giao dịch"])
+    Staff --> Cancel(["Hủy vé đang gửi kèm lý do"])
+    Staff --> Rev(["Xem báo cáo và giao dịch"])
 ```
 
 ## Xe vào
@@ -45,8 +45,8 @@ flowchart TD
 | Quy tắc | Cách áp dụng |
 | --- | --- |
 | Phí lượt | Vé mới áp dụng 5.000 VNĐ/lượt. Vé cũ giữ số tiền đã ghi |
-| Xe chưa đăng ký | Cho tạo nhanh xe từ biển số, chủ xe có thể để trống |
-| Tình trạng vé | Đang gửi → Đã hoàn tất hoặc Đã hủy |
-| Hủy vé | Chỉ quản trị, chỉ khi đang gửi, cần ghi lý do và không phát sinh khoản thu |
+| Xe chưa đăng ký | Cho tạo hồ sơ xe từ biển số và chọn hãng hoặc dòng xe nếu biết |
+| Tình trạng vé | Đang gửi → Đã trả xe hoặc Đã hủy |
+| Hủy vé | Tài khoản có quyền vận hành chỉ được hủy vé đang gửi, cần ghi lý do, vé hủy không phát sinh khoản thu |
 | Doanh thu | Chỉ tính giao dịch bãi xe thành công và không cộng lại từ hóa đơn |
 | Đối soát | Kiểm tra số tiền thực nhận trước khi chọn đã thu đủ |
