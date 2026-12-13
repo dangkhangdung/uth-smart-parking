@@ -4,11 +4,11 @@
 
 ## Chạy trên Windows
 
-Chấp nhận lời mời vào [repo GitHub `dangkhangdung/uth_parking_test`](https://github.com/dangkhangdung/uth_parking_test), cài Git và mở Docker Desktop. Mở PowerShell tại nơi muốn lưu dự án. Xem [hướng dẫn cài đặt từ đầu](docs/installation.md) để biết cách chuẩn bị Docker, chọn dữ liệu mẫu và xử lý lỗi khi clone.
+Cài Git, mở Docker Desktop rồi clone từ [repo GitHub `dangkhangdung/uth-smart-parking`](https://github.com/dangkhangdung/uth-smart-parking). Repo công khai hỗ trợ clone qua HTTPS. Mở PowerShell tại nơi muốn lưu dự án. Xem [hướng dẫn cài đặt từ đầu](docs/installation.md) để biết cách chuẩn bị Docker, chọn dữ liệu mẫu và xử lý lỗi khi clone.
 
 ```powershell
-git clone https://github.com/dangkhangdung/uth_parking_test.git
-Set-Location .\uth_parking_test
+git clone https://github.com/dangkhangdung/uth-smart-parking.git
+Set-Location .\uth-smart-parking
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
 docker compose up -d
 docker compose ps -a

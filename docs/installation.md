@@ -2,12 +2,11 @@
 
 Hướng dẫn này dùng PowerShell trên Windows. Docker Compose chạy Odoo Community 19 và PostgreSQL 16. Mỗi máy dùng database và cấu hình cục bộ riêng.
 
-## 1. Nhận quyền truy cập và cài công cụ
+## 1. Cài công cụ
 
-1. Đăng nhập GitHub bằng tài khoản được mời và chấp nhận lời mời vào repo Private. Chủ repo thêm thành viên từ **Settings → Collaborators → Add people**. [Mở repo `uth_parking_test`](https://github.com/dangkhangdung/uth_parking_test) · [Cách gửi lời mời trên GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)
-2. Cài Git for Windows và mở lại PowerShell sau khi cài. [Tải Git for Windows](https://git-scm.com/install/windows)
-3. Cài Docker Desktop với WSL 2 theo hướng dẫn của Docker, khởi động lại nếu được yêu cầu, rồi mở Docker Desktop. [Cài Docker Desktop trên Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
-4. Chạy các lệnh dưới đây. `docker version` cần hiển thị cả **Client** và **Server**.
+1. Cài Git for Windows và mở lại PowerShell sau khi cài. [Tải Git for Windows](https://git-scm.com/install/windows)
+2. Cài Docker Desktop với WSL 2 theo hướng dẫn của Docker, khởi động lại nếu được yêu cầu, rồi mở Docker Desktop. [Cài Docker Desktop trên Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+3. Chạy các lệnh dưới đây. `docker version` cần hiển thị cả **Client** và **Server**.
 
    ```powershell
    git --version
@@ -21,14 +20,14 @@ Mở PowerShell và chuyển tới nơi bạn muốn lưu dự án. Ví dụ lư
 
 ```powershell
 Set-Location (Join-Path $env:USERPROFILE 'Downloads')
-git clone https://github.com/dangkhangdung/uth_parking_test.git
-Set-Location .\uth_parking_test
+git clone https://github.com/dangkhangdung/uth-smart-parking.git
+Set-Location .\uth-smart-parking
 Get-ChildItem -Name
 ```
 
-Nếu Git mở trình duyệt xác thực, dùng tài khoản đã chấp nhận lời mời. Bản clone có `docker-compose.yml`, `addons` và `scripts` ngay trong thư mục gốc. Chạy các lệnh tiếp theo tại thư mục có `docker-compose.yml`. [Hướng dẫn clone của GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
+Repo công khai cho phép clone qua HTTPS. Bản clone có `docker-compose.yml`, `addons` và `scripts` ngay trong thư mục gốc. Chạy các lệnh tiếp theo tại thư mục có `docker-compose.yml`. [Hướng dẫn clone của GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
 
-Nếu thư mục cùng tên đã tồn tại, dùng `git remote -v` để kiểm tra bản clone có `origin` trỏ tới `dangkhangdung/uth_parking_test`. Nếu đó là bản cũ hoặc dự án khác, clone bằng tên khác, ví dụ `git clone https://github.com/dangkhangdung/uth_parking_test.git uth_parking_local`, rồi chuyển vào `uth_parking_local`.
+Nếu thư mục cùng tên đã tồn tại, dùng `git remote -v` để kiểm tra bản clone có `origin` trỏ tới `dangkhangdung/uth-smart-parking`. Nếu đó là bản cũ hoặc dự án khác, clone bằng tên khác, ví dụ `git clone https://github.com/dangkhangdung/uth-smart-parking.git uth_parking_local`, rồi chuyển vào `uth_parking_local`.
 
 ## 3. Tạo file cấu hình
 
@@ -82,7 +81,7 @@ Mở Docker Desktop trước. Chạy `docker compose up -d` để bật hoặc `
 
 | Hiện tượng | Cách xử lý |
 | --- | --- |
-| Git báo `Repository not found` | Kiểm tra tên repo và tài khoản GitHub. Mở repo trên trình duyệt để kiểm tra đã nhận quyền. |
+| Git báo `Repository not found` | Kiểm tra lại đường dẫn clone và mở repo trên trình duyệt để kiểm tra URL. |
 | PowerShell không nhận `git` hoặc `docker` | Cài công cụ rồi mở cửa sổ PowerShell mới. Nếu Docker báo không kết nối được Server, mở Docker Desktop và chờ Engine. |
 | `no configuration file provided` | Chuyển đến thư mục có `docker-compose.yml`. |
 | Compose báo chưa đặt `POSTGRES_PASSWORD` | Kiểm tra `.env` nằm cùng cấp `docker-compose.yml`, rồi chạy lại bước tạo cấu hình. |
@@ -93,7 +92,7 @@ Mở Docker Desktop trước. Chạy `docker compose up -d` để bật hoặc `
 
 ## Checklist trước khi bàn giao cho nhóm
 
-- Chủ repo mời từng tài khoản GitHub. Thành viên chấp nhận lời mời trước khi clone.
+- Thành viên clone repo công khai qua HTTPS. Quyền push vào repo gốc vẫn do chủ repo quản lý.
 - Trong VS Code, dùng **File → Open Folder** rồi chọn thư mục có `README.md` và `docker-compose.yml`. Mở Terminal tích hợp tại thư mục đó.
 - Kiểm tra `init` kết thúc mã 0 và cả Odoo lẫn PostgreSQL báo `healthy`. Sau đó đăng nhập bằng tài khoản cục bộ.
 - Thử một lượt xe vào và xe ra trên bản của mình. Đối chiếu 5.000 VNĐ trong Lịch sử giao dịch.
