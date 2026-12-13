@@ -1,0 +1,41 @@
+.o_uth_accounts {
+    .uth-account-heading, .uth-account-pager, .uth-account-filters {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .uth-account-panel, .uth-account-feedback { margin: 12px 0; }
+    .uth-account-panel {
+        padding: 14px;
+        border: 1px solid #dbe7f3;
+        border-radius: 12px;
+        background: #fff;
+        h2 { font-size: 1.12rem; font-weight: 500; }
+    }
+
+    .uth-account-filters { justify-content: start; align-items: end; }
+    .uth-account-filters label { flex: 1 1 156px; min-width: 0; }
+    .uth-account-panel label { display: block; color: #425b74; }
+    .uth-account-panel label > :is(input, select) { min-height: 44px; margin-top: 4px; }
+    .uth-account-secret { max-width: 288px; min-height: 44px; font-family: monospace; }
+
+    .uth-account-table {
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+        th, td { padding: 9px 10px; border-bottom: 1px solid #e8eff6; vertical-align: middle; }
+        th { font-weight: 500; }
+        thead th { white-space: nowrap; background: #eff5fb; color: #294661; }
+        tbody td:nth-child(5) { white-space: nowrap; }
+        .uth-revenue-actions { min-width: 145px; gap: 4px; }
+        .btn { padding: 5px 8px; }
+    }
+    .uth-account-status { padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+    .uth-account-status.is-active { color: #145f45; background: #e4f4ec; }
+    .uth-account-status.is-locked { color: #803722; background: #ffe7dc; }
+    .uth-account-pager { margin-top: 10px; color: #425b74; }
+    .uth-personal-password { max-width: 560px; }
+    .uth-personal-password label + label, .uth-personal-password form .uth-revenue-actions { margin-top: 10px; }
+}

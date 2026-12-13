@@ -3,6 +3,8 @@ from random import Random
 
 from odoo import Command, api, fields, models
 
+from .parking import PARKING_FEE
+
 
 class ParkingDemo(models.Model):
     _inherit = "parking.ticket"
@@ -14,17 +16,9 @@ class ParkingDemo(models.Model):
             return
         rand = Random(1945)
         since = fields.Datetime.now()
-        partners = self.env["res.partner"].create([
-            {"name": f"Sinh viên Demo {i:03}", "email": f"sv{i:03}@example.invalid"}
-            for i in range(1, 101)
-        ])
-        students = self.env["parking.student"].create([
-            {"partner_id": partner.id, "code": f"DEMO{i:03}", "class_name": f"DEMO-{i % 4 + 1}", "faculty": "Khoa mô phỏng"}
-            for i, partner in enumerate(partners, 1)
-        ])
         vehicles = self.env["parking.vehicle"].create([
-            {"plate": f"59D1{i:05}", "student_id": students[i - 1].id if i <= 100 else False,
-             "brand": ["Honda", "Yamaha", "Suzuki"][i % 3], "color": ["Đen", "Trắng", "Xanh"][i % 3]}
+            {"plate": f"59D1{i:05}", "brand": ["Honda", "Yamaha", "Suzuki"][i % 3],
+             "color": ["Đen", "Trắng", "Xanh"][i % 3]}
             for i in range(1, 121)
         ])
         users = self.env["res.users"].create([
@@ -47,8 +41,8 @@ class ParkingDemo(models.Model):
             vehicle = vehicles[i % 120]
             zone = rand.choice(zones)
             actor = users[i % 2]
-            ticket = self._new_ticket(vehicle, zone, actor.id, entry, 5000, "Dữ liệu trình diễn")
+            ticket = self._new_ticket(vehicle, zone, actor.id, entry, PARKING_FEE, "Dữ liệu trình diễn")
             ticket._finish("cash" if i % 3 else "transfer", actor.id, entry + timedelta(minutes=rand.randint(20, 90)))
         for i in range(12):
-            self._new_ticket(vehicles[i], zones[i % 3], users[1].id, since - timedelta(minutes=5 + i * 4), 5000, "Dữ liệu trình diễn")
+            self._new_ticket(vehicles[i], zones[i % 3], users[1].id, since - timedelta(minutes=5 + i * 4), PARKING_FEE, "Dữ liệu trình diễn")
         params.set_param("uth_parking.demo_seeded", "1")

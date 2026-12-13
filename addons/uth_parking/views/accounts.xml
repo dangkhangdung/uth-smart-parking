@@ -1,0 +1,40 @@
+<odoo>
+    <record id="action_accounts" model="ir.actions.client">
+        <field name="name">Quản lý tài khoản</field>
+        <field name="tag">uth_parking.accounts</field>
+    </record>
+    <record id="action_personal_password" model="ir.actions.client">
+        <field name="name">Đổi mật khẩu cá nhân</field>
+        <field name="tag">uth_parking.personal_password</field>
+    </record>
+    <record id="account_event_list" model="ir.ui.view">
+        <field name="name">Nhật ký tài khoản</field>
+        <field name="model">parking.account.event</field>
+        <field name="arch" type="xml">
+            <list class="o_uth_list" create="0" edit="0" delete="0">
+                <field name="create_date" string="Thời điểm"/>
+                <field name="actor_id"/>
+                <field name="target_login"/>
+                <field name="operation"/>
+                <field name="detail"/>
+            </list>
+        </field>
+    </record>
+    <record id="account_event_search" model="ir.ui.view">
+        <field name="name">Tìm nhật ký tài khoản</field>
+        <field name="model">parking.account.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="target_login"/>
+                <field name="actor_id"/>
+                <field name="operation"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_account_events" model="ir.actions.act_window">
+        <field name="name">Nhật ký tài khoản</field>
+        <field name="res_model">parking.account.event</field>
+        <field name="view_mode">list</field>
+        <field name="group_ids" eval="[(4, ref('group_parking_admin'))]"/>
+    </record>
+</odoo>

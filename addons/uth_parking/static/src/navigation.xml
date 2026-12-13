@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.WebClient" t-inherit-mode="extension">
+        <xpath expr="//NavBar" position="replace">
+            <ParkingNavigation t-if="hasParkingShell"/>
+            <NavBar t-else=""/>
+        </xpath>
+    </t>
+
+    <t t-name="uth_parking.Navigation">
+        <div class="uth-navigation" t-att-class="{ 'uth-nav-collapsed': state.collapsed, 'uth-drawer-active': state.drawer }">
+            <header class="uth-mobile-header">
+                <button id="uth-mobile-menu" type="button" class="uth-nav-toggle" aria-label="Mở điều hướng"
+                        aria-controls="uth-parking-sidebar" t-att-aria-expanded="state.drawer ? 'true' : 'false'"
+                        t-on-click="() => this.state.drawer = !this.state.drawer">
+                    <i class="fa fa-bars" aria-hidden="true"/>
+                </button>
+                <span t-esc="currentMenu?.name || 'UTH Smart Parking'"/>
+            </header>
+            <button t-if="state.drawer" type="button" class="uth-drawer-scrim" aria-label="Đóng điều hướng"
+                    t-on-click="() => this.state.drawer = false"/>
+            <aside id="uth-parking-sidebar" class="uth-parking-sidebar" aria-label="UTH Smart Parking">
+                <div class="uth-nav-brand">
+                    <span class="uth-nav-logo">
+                        <img t-if="config.logo" src="/web/binary/company_logo" alt="UTH"/>
+                        <t t-else="">UTH</t>
+                    </span>
+                    <span class="uth-nav-brand-title">UTH Smart Parking</span>
+                    <button type="button" class="uth-nav-toggle uth-desktop-collapse"
+                            t-att-aria-label="state.collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'"
+                            t-att-aria-expanded="state.collapsed ? 'false' : 'true'"
+                            t-on-click="toggleCollapsed">
+                        <i t-att-class="state.collapsed ? 'fa fa-angle-double-right' : 'fa fa-angle-double-left'" aria-hidden="true"/>
+                    </button>
+                </div>
+                <nav aria-label="Điều hướng bãi xe" class="uth-nav-links" t-att-data-menu-version="state.version">
+                    <section t-foreach="sections" t-as="section" t-key="section.title" class="uth-nav-section">
+                        <h2 t-esc="section.title"/>
+                        <button t-foreach="section.items" t-as="item" t-key="item.id" type="button"
+                                t-att-aria-current="state.menu === item.id ? 'page' : undefined" t-att-title="item.name"
+                                t-att-aria-label="item.name" t-att-data-menu-xmlid="'uth_parking.' + item.id"
+                                t-on-click="() => this.select(item)">
+                            <i t-att-class="'fa ' + item.icon" aria-hidden="true"/><span t-esc="item.name"/>
+                        </button>
+                    </section>
+                </nav>
+                <footer class="uth-nav-account">
+                    <p t-att-title="sessionName"><i class="fa fa-user-circle-o" aria-hidden="true"/><span t-esc="sessionName"/></p>
+                    <a t-if="config.technical" t-att-href="'/odoo/action-' + config.settings" title="Thiết lập Odoo" aria-label="Thiết lập Odoo">
+                        <i class="fa fa-cog" aria-hidden="true"/><span>Thiết lập Odoo</span>
+                    </a>
+                    <a href="/web/session/logout?redirect=/web/login" title="Đăng xuất" aria-label="Đăng xuất">
+                        <i class="fa fa-sign-out" aria-hidden="true"/><span>Đăng xuất</span>
+                    </a>
+                </footer>
+            </aside>
+        </div>
+    </t>
+</templates>

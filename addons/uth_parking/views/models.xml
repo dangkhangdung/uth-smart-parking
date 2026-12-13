@@ -1,41 +1,98 @@
 <odoo>
-<record id="student_list" model="ir.ui.view"><field name="name">Sinh viên</field><field name="model">parking.student</field><field name="arch" type="xml"><list><field name="code"/><field name="name"/><field name="class_name"/><field name="faculty"/><field name="phone"/><field name="email"/><field name="active"/></list></field></record>
-<record id="student_form" model="ir.ui.view"><field name="name">Sinh viên</field><field name="model">parking.student</field><field name="arch" type="xml"><form><sheet><group><field name="partner_id"/><field name="code"/><field name="class_name"/><field name="faculty"/><field name="phone"/><field name="email"/><field name="active"/></group><notebook><page string="Xe máy"><field name="vehicle_ids" readonly="1"/></page><page string="Lịch sử"><field name="ticket_ids" readonly="1"/></page></notebook></sheet></form></field></record>
-<record id="student_search" model="ir.ui.view"><field name="name">Tìm sinh viên</field><field name="model">parking.student</field><field name="arch" type="xml"><search><field name="code"/><field name="name"/><field name="faculty"/><field name="class_name"/><filter name="archived" string="Đã lưu trữ" domain="[('active','=',False)]"/></search></field></record>
-<record id="action_student" model="ir.actions.act_window"><field name="name">Sinh viên</field><field name="res_model">parking.student</field><field name="view_mode">list,form</field></record>
-<record id="vehicle_list" model="ir.ui.view"><field name="name">Xe máy</field><field name="model">parking.vehicle</field><field name="arch" type="xml"><list><field name="plate"/><field name="brand"/><field name="model_name"/><field name="color"/><field name="parked"/><field name="student_id" groups="uth_parking.group_parking_admin"/></list></field></record>
-<record id="vehicle_form" model="ir.ui.view"><field name="name">Xe máy</field><field name="model">parking.vehicle</field><field name="arch" type="xml"><form><sheet><group><field name="plate"/><field name="brand"/><field name="model_name"/><field name="color"/><field name="parked"/><field name="note"/><field name="student_id" groups="uth_parking.group_parking_admin"/></group><field name="ticket_ids" readonly="1"/></sheet></form></field></record>
+<record id="vehicle_list" model="ir.ui.view"><field name="name">Xe máy</field><field name="model">parking.vehicle</field><field name="arch" type="xml"><list class="o_uth_list"><field name="plate"/><field name="brand"/><field name="model_name"/><field name="color"/><field name="parked"/></list></field></record>
+<record id="vehicle_form" model="ir.ui.view"><field name="name">Xe máy</field><field name="model">parking.vehicle</field><field name="arch" type="xml"><form class="o_uth_record"><sheet><group><field name="plate"/><field name="brand"/><field name="model_name"/><field name="color"/><field name="parked"/><field name="note"/></group><field name="ticket_ids" readonly="1"/></sheet></form></field></record>
 <record id="vehicle_search" model="ir.ui.view"><field name="name">Tìm biển số</field><field name="model">parking.vehicle</field><field name="arch" type="xml"><search><field name="plate"/><field name="brand"/><field name="model_name"/><filter name="archived" string="Đã lưu trữ" domain="[('active','=',False)]"/></search></field></record>
 <record id="action_vehicle" model="ir.actions.act_window"><field name="name">Phương tiện</field><field name="res_model">parking.vehicle</field><field name="view_mode">list,form</field></record>
-<record id="zone_list" model="ir.ui.view"><field name="name">Khu vực</field><field name="model">parking.zone</field><field name="arch" type="xml"><list><field name="code"/><field name="name"/><field name="capacity"/><field name="parked_count"/><field name="free_count"/><field name="usage"/><field name="active"/></list></field></record>
-<record id="zone_form" model="ir.ui.view"><field name="name">Khu vực</field><field name="model">parking.zone</field><field name="arch" type="xml"><form><sheet><group><field name="code"/><field name="name"/><field name="capacity"/><field name="active"/><field name="parked_count"/><field name="free_count"/><field name="usage"/></group></sheet></form></field></record>
+<record id="zone_kanban" model="ir.ui.view">
+    <field name="name">Sức chứa khu vực</field>
+    <field name="model">parking.zone</field>
+    <field name="arch" type="xml">
+        <kanban class="o_uth_zone_view o_uth_zone_kanban" quick_create="false">
+            <field name="active"/>
+            <field name="free_count"/>
+            <field name="parked_count"/>
+            <field name="capacity"/>
+            <templates>
+                <t t-name="card">
+                    <div class="uth-zone-card" t-att-class="!record.active.raw_value ? 'uth-zone-inactive' : record.free_count.raw_value &lt;= 0 ? 'uth-zone-full' : ''">
+                        <div class="uth-zone-heading">
+                            <div>
+                                <h2><field name="name"/></h2>
+                                <p>Mã khu vực <field name="code"/></p>
+                            </div>
+                            <span t-if="!record.active.raw_value" class="uth-zone-badge">Ngừng hoạt động</span>
+                            <span t-elif="record.free_count.raw_value &lt;= 0" class="uth-zone-badge">Đã đầy</span>
+                            <span t-else="" class="uth-zone-badge">Còn chỗ</span>
+                        </div>
+                        <dl class="uth-zone-stats">
+                            <div><dt>Còn trống</dt><dd><field t-if="record.active.raw_value" name="free_count"/><span t-else="">—</span></dd></div>
+                            <div><dt>Đang gửi</dt><dd><field name="parked_count"/></dd></div>
+                            <div><dt>Sức chứa</dt><dd><field name="capacity"/></dd></div>
+                        </dl>
+                        <div t-if="record.active.raw_value" class="uth-zone-utilization">
+                            <p><span>Đã sử dụng</span><span><field name="usage"/>%</span></p>
+                            <progress t-att-value="record.parked_count.raw_value" t-att-max="record.capacity.raw_value" aria-label="Tỷ lệ chỗ đã sử dụng"/>
+                        </div>
+                    </div>
+                </t>
+            </templates>
+        </kanban>
+    </field>
+</record>
+<record id="zone_list" model="ir.ui.view"><field name="name">Khu vực</field><field name="model">parking.zone</field><field name="arch" type="xml"><list class="o_uth_list o_uth_zone_view"><field name="code"/><field name="name"/><field name="capacity"/><field name="parked_count"/><field name="free_count"/><field name="usage"/><field name="active"/></list></field></record>
+<record id="zone_form" model="ir.ui.view"><field name="name">Khu vực</field><field name="model">parking.zone</field><field name="arch" type="xml"><form class="o_uth_record o_uth_zone_view"><sheet><group><field name="code"/><field name="name"/><field name="capacity"/><field name="active"/><field name="parked_count"/><field name="free_count"/><field name="usage"/></group></sheet></form></field></record>
 <record id="zone_search" model="ir.ui.view"><field name="name">Tìm khu vực</field><field name="model">parking.zone</field><field name="arch" type="xml"><search><field name="code"/><field name="name"/><filter name="archived" string="Ngừng hoạt động" domain="[('active','=',False)]"/></search></field></record>
-<record id="action_zone" model="ir.actions.act_window"><field name="name">Khu vực bãi xe</field><field name="res_model">parking.zone</field><field name="view_mode">list,form</field></record>
-<record id="ticket_list" model="ir.ui.view"><field name="name">Vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><list create="0" edit="0" delete="0" decoration-success="state == 'done'" decoration-muted="state == 'cancelled'"><field name="name"/><field name="plate"/><field name="zone_id"/><field name="entry_at"/><field name="exit_at"/><field name="fee"/><field name="method"/><field name="state"/></list></field></record>
-<record id="ticket_form" model="ir.ui.view"><field name="name">Vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><form create="0" edit="0" delete="0">
-<header><button name="%(action_gate_cancel)d" type="action" string="Hủy vé" groups="uth_parking.group_parking_admin" invisible="state != 'parked'" context="{'default_ticket_id': id}"/>
-<button name="action_create_invoice" type="object" string="Hóa đơn nháp" groups="account.group_account_invoice" invisible="state != 'done'"/>
+<record id="action_zone" model="ir.actions.act_window">
+    <field name="name">Khu vực bãi xe</field>
+    <field name="res_model">parking.zone</field>
+    <field name="view_mode">kanban,list,form</field>
+    <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Không tìm thấy khu vực giữ xe.</p></field>
+</record>
+<record id="ticket_list" model="ir.ui.view"><field name="name">Vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><list class="o_uth_list o_uth_ticket_list" create="0" edit="0" delete="0"><field name="name"/><field name="plate"/><field name="state" widget="badge" decoration-info="state == 'parked'" decoration-success="state == 'done'" decoration-warning="state == 'cancelled'"/><field name="zone_id"/><field name="entry_at"/><field name="exit_at" optional="hide"/><field name="fee" string="Phí (VNĐ)"/><field name="method" optional="hide"/></list></field></record>
+<record id="ticket_form" model="ir.ui.view"><field name="name">Vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><form class="o_uth_record" create="0" edit="0" delete="0">
+<header><button name="%(action_gate_cancel)d" type="action" string="Hủy vé" groups="uth_parking.group_parking_staff" invisible="state != 'parked'" context="{'default_ticket_id': id}"/>
 <field name="state" widget="statusbar" statusbar_visible="parked,done,cancelled"/></header><sheet>
 <div class="oe_title"><label for="name"/><h1><field name="name"/></h1></div>
 <group><group><field name="vehicle_id"/><field name="plate"/><field name="zone_id"/><field name="entry_at"/><field name="exit_at"/><field name="stay_minutes"/></group><group><field name="fee"/><field name="entry_by"/><field name="exit_by"/><field name="method"/>
-<field name="student_id" groups="uth_parking.group_parking_admin"/><field name="invoice_id" groups="account.group_account_invoice"/></group></group>
+</group></group>
 <group invisible="state != 'cancelled'"><field name="cancel_reason"/><field name="cancelled_by"/><field name="cancelled_at"/></group><group><field name="note"/></group>
 </sheet></form></field></record>
-<record id="ticket_search" model="ir.ui.view"><field name="name">Tìm vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><search><field name="name"/><field name="plate"/><field name="zone_id"/><field name="entry_by"/><filter name="date_in" string="Ngày vào" date="entry_at"/><filter name="date_out" string="Ngày ra" date="exit_at"/><filter name="parked" string="Đang gửi" domain="[('state','=','parked')]"/><filter name="done" string="Đã hoàn tất" domain="[('state','=','done')]"/><filter name="cancelled" string="Đã hủy" domain="[('state','=','cancelled')]"/><filter name="g_zone_id" string="Khu vực" context="{'group_by':'zone_id'}"/><filter name="g_entry_at_day" string="Ngày vào" context="{'group_by':'entry_at:day'}"/><filter name="g_exit_at_day" string="Ngày ra" context="{'group_by':'exit_at:day'}"/><filter name="g_state" string="Trạng thái" context="{'group_by':'state'}"/></search></field></record>
-<record id="ticket_pivot" model="ir.ui.view"><field name="name">Lượt vào ra</field><field name="model">parking.ticket</field><field name="arch" type="xml"><pivot string="Lượt gửi xe"><field name="entry_at" type="row" interval="day"/><field name="state" type="col"/></pivot></field></record>
-<record id="ticket_graph" model="ir.ui.view"><field name="name">Lượt vào ra</field><field name="model">parking.ticket</field><field name="arch" type="xml"><graph string="Lượt gửi xe" type="bar"><field name="entry_at" interval="day"/><field name="state"/></graph></field></record>
+<record id="ticket_search" model="ir.ui.view"><field name="name">Tìm vé</field><field name="model">parking.ticket</field><field name="arch" type="xml"><search><field name="name"/><field name="plate"/><field name="zone_id"/><field name="entry_by"/><filter name="date_in" string="Ngày vào" date="entry_at"/><filter name="date_out" string="Ngày ra" date="exit_at"/><filter name="parked" string="Đang gửi" domain="[('state','=','parked')]"/><filter name="done" string="Đã trả xe" domain="[('state','=','done')]"/><filter name="cancelled" string="Đã hủy" domain="[('state','=','cancelled')]"/><filter name="g_zone_id" string="Khu vực" context="{'group_by':'zone_id'}"/><filter name="g_entry_at_day" string="Ngày vào" context="{'group_by':'entry_at:day'}"/><filter name="g_exit_at_day" string="Ngày ra" context="{'group_by':'exit_at:day'}"/><filter name="g_state" string="Trạng thái" context="{'group_by':'state'}"/></search></field></record>
+<record id="ticket_pivot" model="ir.ui.view"><field name="name">Lượt vào ra</field><field name="model">parking.ticket</field><field name="arch" type="xml"><pivot class="o_uth_analysis" string="Lượt gửi xe"><field name="entry_at" type="row" interval="day"/><field name="state" type="col"/></pivot></field></record>
+<record id="ticket_graph" model="ir.ui.view"><field name="name">Lượt vào ra</field><field name="model">parking.ticket</field><field name="arch" type="xml"><graph class="o_uth_analysis" string="Lượt gửi xe" type="bar"><field name="entry_at" interval="day"/><field name="state"/></graph></field></record>
 <record id="action_ticket" model="ir.actions.act_window"><field name="name">Vé gửi xe</field><field name="res_model">parking.ticket</field><field name="view_mode">list,form</field></record>
-<record id="action_ticket_report" model="ir.actions.act_window"><field name="name">Thống kê lượt gửi</field><field name="res_model">parking.ticket</field><field name="view_mode">pivot,graph,list</field></record>
-<record id="payment_list" model="ir.ui.view"><field name="name">Thanh toán</field><field name="model">parking.payment</field><field name="arch" type="xml"><list create="0" edit="0" delete="0"><field name="name"/><field name="ticket_id"/><field name="plate"/><field name="zone_id"/><field name="paid_at"/><field name="collected_by"/><field name="method"/><field name="state"/><field name="amount" sum="Tổng thu (VNĐ)"/></list></field></record>
-<record id="payment_form" model="ir.ui.view"><field name="name">Thanh toán</field><field name="model">parking.payment</field><field name="arch" type="xml"><form create="0" edit="0" delete="0"><sheet><group><field name="name"/><field name="ticket_id"/><field name="plate"/><field name="zone_id"/><field name="paid_at"/><field name="collected_by"/><field name="method"/><field name="amount"/><field name="state"/></group></sheet></form></field></record>
+<record id="action_ticket_report" model="ir.actions.act_window"><field name="name">Thống kê lượt gửi</field><field name="res_model">parking.ticket</field><field name="view_mode">pivot,graph,list</field><field name="context">{'tz': 'Asia/Ho_Chi_Minh'}</field></record>
+<record id="payment_list" model="ir.ui.view"><field name="name">Thanh toán</field><field name="model">parking.payment</field><field name="arch" type="xml"><list class="o_uth_list o_uth_payment_list" create="0" edit="0" delete="0"><field name="name"/><field name="plate"/><field name="amount" string="Thu (VNĐ)" sum="Tổng thu (VNĐ)"/><field name="method"/><field name="paid_at" string="Giờ thu"/><field name="ticket_id"/><field name="zone_id" optional="hide"/><field name="collected_by" optional="hide"/><field name="state" widget="badge" decoration-success="state == 'success'" optional="hide"/></list></field></record>
+<record id="payment_form" model="ir.ui.view"><field name="name">Thanh toán</field><field name="model">parking.payment</field><field name="arch" type="xml"><form class="o_uth_record" create="0" edit="0" delete="0"><sheet><group><field name="name"/><field name="ticket_id"/><field name="plate"/><field name="zone_id"/><field name="paid_at"/><field name="collected_by"/><field name="method"/><field name="amount"/><field name="state"/></group></sheet></form></field></record>
 <record id="payment_search" model="ir.ui.view"><field name="name">Tìm giao dịch</field><field name="model">parking.payment</field><field name="arch" type="xml"><search><field name="name"/><field name="ticket_id"/><field name="plate"/><field name="zone_id"/><field name="collected_by"/><filter name="date_paid" string="Ngày thu" date="paid_at"/><filter name="g_paid_at_day" string="Ngày" context="{'group_by':'paid_at:day'}"/><filter name="g_paid_at_month" string="Tháng" context="{'group_by':'paid_at:month'}"/><filter name="g_paid_at_year" string="Năm" context="{'group_by':'paid_at:year'}"/><filter name="g_zone_id" string="Khu vực" context="{'group_by':'zone_id'}"/><filter name="g_collected_by" string="Nhân viên" context="{'group_by':'collected_by'}"/><filter name="g_method" string="Phương thức" context="{'group_by':'method'}"/></search></field></record>
-<record id="payment_graph" model="ir.ui.view"><field name="name">Doanh thu</field><field name="model">parking.payment</field><field name="arch" type="xml"><graph string="Doanh thu (VNĐ)" type="bar"><field name="paid_at" interval="day"/><field name="amount" type="measure"/></graph></field></record>
-<record id="payment_pivot" model="ir.ui.view"><field name="name">Doanh thu</field><field name="model">parking.payment</field><field name="arch" type="xml"><pivot string="Doanh thu (VNĐ)"><field name="paid_at" type="row" interval="month"/><field name="method" type="col"/><field name="amount" type="measure"/></pivot></field></record>
+<record id="payment_graph" model="ir.ui.view"><field name="name">Doanh thu</field><field name="model">parking.payment</field><field name="arch" type="xml"><graph class="o_uth_analysis" string="Doanh thu (VNĐ)" type="bar"><field name="paid_at" interval="day"/><field name="amount" type="measure"/></graph></field></record>
+<record id="payment_pivot" model="ir.ui.view"><field name="name">Doanh thu</field><field name="model">parking.payment</field><field name="arch" type="xml"><pivot class="o_uth_analysis" string="Doanh thu (VNĐ)"><field name="paid_at" type="row" interval="month"/><field name="method" type="col"/><field name="amount" type="measure"/></pivot></field></record>
 <record id="action_payment" model="ir.actions.act_window"><field name="name">Thanh toán</field><field name="res_model">parking.payment</field><field name="view_mode">list,form</field></record>
-<record id="action_payment_report" model="ir.actions.act_window"><field name="name">Doanh thu</field><field name="res_model">parking.payment</field><field name="view_mode">pivot,graph,list</field></record>
-<record id="fee_form" model="ir.ui.view"><field name="name">Phí gửi xe</field><field name="model">parking.config</field><field name="arch" type="xml"><form create="0" delete="0"><sheet><group><field name="fee"/></group><p>Áp dụng cho vé mới. Vé đã phát hành giữ mức phí tại thời điểm nhận xe.</p></sheet></form></field></record>
+<record id="action_payment_report" model="ir.actions.act_window"><field name="name">Doanh thu</field><field name="res_model">parking.payment</field><field name="view_mode">pivot,graph,list</field><field name="context">{'tz': 'Asia/Ho_Chi_Minh'}</field></record>
+<record id="fee_form" model="ir.ui.view"><field name="name">Phí gửi xe</field><field name="model">parking.config</field><field name="arch" type="xml"><form class="o_uth_record" create="0" edit="0" delete="0"><sheet><group><field name="fee" readonly="1"/></group><p>Phí cố định cho mỗi lượt gửi xe máy. Vé cũ giữ nguyên số tiền đã ghi.</p></sheet></form></field></record>
 <record id="action_fee" model="ir.actions.act_window"><field name="name">Bảng giá</field><field name="res_model">parking.config</field><field name="res_id" ref="fee"/><field name="view_mode">form</field></record>
-<record id="operator_list" model="ir.ui.view"><field name="name">Nhân viên bãi xe</field><field name="model">parking.operator</field><field name="arch" type="xml"><list><field name="name"/><field name="user_id"/><field name="active"/></list></field></record>
-<record id="operator_form" model="ir.ui.view"><field name="name">Nhân viên bãi xe</field><field name="model">parking.operator</field><field name="arch" type="xml"><form><sheet><group><field name="name"/><field name="user_id"/><field name="active"/></group></sheet></form></field></record>
+<record id="operator_list" model="ir.ui.view">
+    <field name="name">Nhân viên bãi xe</field>
+    <field name="model">parking.operator</field>
+    <field name="arch" type="xml">
+        <list class="o_uth_list">
+            <field name="name"/>
+            <field name="login"/>
+            <field name="account_status" widget="badge" decoration-success="account_status == 'active'" decoration-warning="account_status == 'locked'"/>
+        </list>
+    </field>
+</record>
+<record id="operator_form" model="ir.ui.view"><field name="name">Nhân viên bãi xe</field><field name="model">parking.operator</field><field name="arch" type="xml"><form class="o_uth_record"><sheet><group><field name="name"/><field name="user_id" options="{'no_create': True, 'no_open': True}"/><field name="login"/><field name="account_status"/><field name="active"/></group></sheet></form></field></record>
+<record id="operator_search" model="ir.ui.view">
+    <field name="name">Tìm nhân viên bãi xe</field>
+    <field name="model">parking.operator</field>
+    <field name="arch" type="xml">
+        <search>
+            <field name="name"/>
+            <field name="login" filter_domain="[('user_id.login', 'ilike', self)]"/>
+            <filter name="archived" string="Hồ sơ đã lưu trữ" domain="[('active', '=', False)]"/>
+        </search>
+    </field>
+</record>
 <record id="action_operator" model="ir.actions.act_window"><field name="name">Nhân viên bãi xe</field><field name="res_model">parking.operator</field><field name="view_mode">list,form</field></record>
 </odoo>

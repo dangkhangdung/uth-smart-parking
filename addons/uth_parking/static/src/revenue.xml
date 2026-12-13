@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="uth_parking.Report">
+        <main t-attf-class="o_uth_report o_uth_{{report.id}}">
+            <div class="uth-revenue-content">
+                <header class="uth-revenue-header">
+                    <h1 t-esc="report.title"/>
+                    <p t-esc="report.description"/>
+                </header>
+                <fieldset class="uth-revenue-periods">
+                    <legend>Chọn khoảng thời gian</legend>
+                    <button t-foreach="periods" t-as="period" t-key="period[0]" type="button"
+                        t-att-disabled="state.busy" t-att-aria-pressed="state.period === period[0] ? 'true' : 'false'"
+                        t-on-click="() => this.load(period[0])">
+                        <t t-esc="period[1]"/>
+                    </button>
+                </fieldset>
+                <p t-if="state.busy" class="uth-revenue-feedback" role="status">Đang tải báo cáo…</p>
+                <div t-if="state.error" class="alert alert-danger uth-revenue-feedback" role="alert">
+                    <span t-esc="state.error"/>
+                    <button type="button" class="btn btn-link" t-att-disabled="state.busy"
+                        t-on-click="() => this.load(state.period)">Thử lại</button>
+                </div>
+                <t t-if="state.data">
+                    <div class="uth-revenue-summary">
+                        <p class="uth-revenue-date"><i class="fa fa-calendar-o" aria-hidden="true"/> <t t-esc="state.data.label"/></p>
+                        <dl class="uth-revenue-metrics">
+                            <div t-foreach="report.metrics" t-as="metric" t-key="metric[0]">
+                                <dt t-esc="metric[1]"/>
+                                <dd t-esc="this.format(state.data.totals[metric[0]], metric[2])"/>
+                            </div>
+                        </dl>
+                    </div>
+                    <section class="uth-revenue-breakdown" aria-labelledby="uth-revenue-breakdown-title">
+                        <div class="uth-revenue-table-header">
+                            <div>
+                                <h2 id="uth-revenue-breakdown-title">
+                                    <t t-esc="report.rowTitle + (state.data.interval === 'month' ? ' tháng' : ' ngày')"/>
+                                </h2>
+                                <small class="uth-revenue-unit" t-esc="report.unit"/>
+                            </div>
+                            <div class="uth-revenue-actions">
+                                <button type="button" class="btn btn-primary" t-att-disabled="state.busy"
+                                    t-on-click="() => this.openDetails(false)" t-esc="report.detailButton"/>
+                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy"
+                                    t-on-click="() => this.openDetails(true)">Bảng nâng cao và Excel</button>
+                            </div>
+                        </div>
+                        <p t-if="!state.data.rows.length" class="uth-revenue-empty" t-esc="report.empty"/>
+                        <div t-else="" class="table-responsive" tabindex="0" role="region" aria-labelledby="uth-revenue-breakdown-title">
+                            <table class="uth-revenue-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" t-esc="(state.data.interval === 'month' ? 'Tháng ' : 'Ngày ') + report.dateHeading"/>
+                                        <th t-foreach="report.columns" t-as="column" t-key="column[0]" scope="col" t-esc="column[1]"/>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.data.rows" t-as="row" t-key="row.label">
+                                        <th scope="row" t-esc="row.label"/>
+                                        <td t-foreach="report.columns" t-as="column" t-key="column[0]" t-esc="this.format(row[column[0]])"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </t>
+            </div>
+        </main>
+    </t>
+</templates>

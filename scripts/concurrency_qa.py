@@ -75,7 +75,15 @@ def main():
     rows = manager.call("parking.payment", "search_read", [[["ticket_id", "=", tickets[0]["id"]]]], fields=["amount"])
     assert len(rows) == 1 and rows[0]["amount"] == 5000, rows
     assert manager.call("parking.zone", "read", [[zone]], fields=["free_count"])[0]["free_count"] == 1
-    print("PASS: 2 phiên tranh chỗ cuối và 2 phiên trả cùng vé, chỉ ghi đúng 1 thanh toán.")
+
+    other_zone = manager.call("parking.zone", "create", [{"code": code + "-B", "name": code + "-B", "capacity": 1}])
+    same_plate = tickets[0]["plate"]
+    wizards = [rpc.call("parking.gate.in", "create", [{"plate": same_plate, "zone_id": area}])
+               for rpc, area in zip(operators, (zone, other_zone))]
+    race([lambda rpc=rpc, wid=wid: rpc.raw("parking.gate.in", "action_confirm", [[wid]])
+          for rpc, wid in zip(operators, wizards)], ["đã có vé"])
+    assert manager.call("parking.ticket", "search_count", [[["plate", "=", same_plate], ["state", "=", "parked"]]]) == 1
+    print("PASS: tranh chỗ cuối, trả cùng vé và nhận cùng xe tại hai khu vực.")
 
 
 if __name__ == "__main__":

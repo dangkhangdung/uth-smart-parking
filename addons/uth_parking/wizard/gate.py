@@ -1,7 +1,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from ..models.parking import METHODS, plate_key
+from ..models.parking import METHODS, plate_key, require_group
+from .vehicle_catalog import MODEL_OPTIONS, VEHICLE_OPTIONS
 
 
 class ParkingGateIn(models.TransientModel):
@@ -10,23 +11,58 @@ class ParkingGateIn(models.TransientModel):
 
     plate = fields.Char(required=True, string="Biển số")
     vehicle_id = fields.Many2one("parking.vehicle", compute="_compute_vehicle", string="Xe đã đăng ký")
+    existing_brand = fields.Char(related="vehicle_id.brand", string="Hãng xe đã lưu")
+    existing_model = fields.Char(related="vehicle_id.model_name", string="Dòng xe đã lưu")
     zone_id = fields.Many2one("parking.zone", required=True, domain=[("active", "=", True)], string="Khu vực")
-    allow_create = fields.Boolean(default=True, string="Tạo nhanh xe nếu chưa có")
+    allow_create = fields.Boolean(default=True, string="Tạo hồ sơ xe mới")
+    brand = fields.Selection(VEHICLE_OPTIONS, string="Hãng hoặc dòng xe")
+    other_brand = fields.Char(string="Tên hãng xe", size=80)
     note = fields.Text(string="Ghi chú")
+    confirmed_ticket_id = fields.Many2one("parking.ticket", readonly=True, copy=False, groups="base.group_system")
+
+    @api.depends("plate")
+    def _compute_display_name(self):
+        for wizard in self:
+            wizard.display_name = wizard.plate or _("Xe vào")
 
     @api.depends("plate")
     def _compute_vehicle(self):
         for wizard in self:
             try:
-                key = plate_key(wizard.plate)
+                key = plate_key(wizard.env, wizard.plate)
                 wizard.vehicle_id = self.env["parking.vehicle"].search([("plate", "=", key)], limit=1)
             except ValidationError:
                 wizard.vehicle_id = False
 
+    @api.onchange("plate")
+    def _clear_new_brand_for_registered_vehicle(self):
+        if self.vehicle_id:
+            self.brand = False
+            self.other_brand = False
+
     def action_confirm(self):
         self.ensure_one()
         self.check_access("write")
-        ticket = self.env["parking.ticket"]._check_in(self.plate, self.zone_id.id, self.allow_create, self.note)
+        require_group(self.env)
+        processed = self.sudo()
+        if processed.confirmed_ticket_id:
+            ticket = processed.confirmed_ticket_id
+            if ticket.plate != plate_key(self.env, self.plate) or ticket.zone_id != self.zone_id:
+                raise UserError(_("Lượt nhận xe này đã được xác nhận. Mở form Xe vào mới để nhận xe khác."))
+            return self._receipt(ticket)
+
+        brand, model_name = MODEL_OPTIONS.get(self.brand, (self.brand, False))
+        if brand == "other":
+            brand = (self.other_brand or "").strip()
+            if not brand and self.allow_create and not self.vehicle_id:
+                raise ValidationError(_("Nhập tên hãng xe hoặc để trống lựa chọn hãng."))
+        ticket = self.env["parking.ticket"]._check_in(
+            self.plate, self.zone_id.id, self.allow_create, self.note, brand=brand, model_name=model_name
+        )
+        processed.confirmed_ticket_id = ticket
+        return self._receipt(ticket)
+
+    def _receipt(self, ticket):
         return self._notice(_("Đã nhận xe"), _("Vé %s — %s", ticket.name, ticket.plate), "uth_parking.action_gate_in")
 
     @api.model
@@ -51,6 +87,12 @@ class ParkingGateOut(models.TransientModel):
     estimated_exit_at = fields.Datetime(readonly=True, string="Thời điểm tra cứu")
     method = fields.Selection(METHODS, string="Phương thức thanh toán")
     received = fields.Boolean(string="Đã nhận đủ tiền")
+    confirmed_ticket_id = fields.Many2one("parking.ticket", readonly=True, copy=False, groups="base.group_system")
+
+    @api.depends("query")
+    def _compute_display_name(self):
+        for wizard in self:
+            wizard.display_name = wizard.query or _("Xe ra")
 
     @api.onchange("query")
     def _onchange_query(self):
@@ -64,18 +106,29 @@ class ParkingGateOut(models.TransientModel):
         ticket = self.env["parking.ticket"]._find_parked(self.query)
         self.write({"ticket_id": ticket.id, "estimated_exit_at": fields.Datetime.now(),
                     "received": False, "method": False})
+        processed = self.sudo()
+        if processed.confirmed_ticket_id:
+            processed.confirmed_ticket_id = False
         return {**self.env.ref("uth_parking.action_gate_out")._get_action_dict(),
                 "res_id": self.id, "target": "main"}
 
     def action_confirm(self):
         self.ensure_one()
         self.check_access("write")
+        require_group(self.env)
+        processed = self.sudo()
+        if processed.confirmed_ticket_id and processed.confirmed_ticket_id == self.ticket_id:
+            return self._receipt(processed.confirmed_ticket_id)
         if not self.received:
             raise UserError(_("Xác nhận đã nhận đủ tiền trước khi trả xe."))
         ticket = self.env["parking.ticket"]._find_parked(self.query)
         if ticket != self.ticket_id:
             raise UserError(_("Hãy tra cứu và kiểm tra lại thông tin vé."))
         ticket._check_out(self.method)
+        processed.confirmed_ticket_id = ticket
+        return self._receipt(ticket)
+
+    def _receipt(self, ticket):
         return self.env["parking.gate.in"]._notice(
             _("Đã trả xe"), _("Đã thanh toán vé %s.", ticket.name), "uth_parking.action_gate_out")
 

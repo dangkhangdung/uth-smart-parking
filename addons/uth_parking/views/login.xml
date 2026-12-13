@@ -1,0 +1,19 @@
+<odoo>
+    <template id="parking_login" inherit_id="web.login" name="Đăng nhập UTH Smart Parking">
+        <xpath expr="//form[hasclass('oe_login_form') or contains(@t-attf-class, 'oe_login_form')]" position="attributes">
+            <attribute name="t-attf-class" add="uth-parking-login" separator=" "/>
+        </xpath>
+        <xpath expr="//form[contains(@t-attf-class, 'oe_login_form')]" position="before">
+            <h1 class="uth-login-title">UTH Smart Parking</h1>
+        </xpath>
+        <xpath expr="//label[@for='login']" position="replace">
+            <label for="login" class="form-label">Tài khoản</label>
+        </xpath>
+        <xpath expr="//input[@id='login']" position="attributes">
+            <attribute name="placeholder">Tên đăng nhập hoặc email</attribute>
+        </xpath>
+        <xpath expr="//input[@id='password']" position="attributes">
+            <attribute name="placeholder">Nhập mật khẩu</attribute>
+        </xpath>
+    </template>
+</odoo>

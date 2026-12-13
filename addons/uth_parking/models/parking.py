@@ -1,20 +1,28 @@
 import re
 
-from odoo import Command, _, api, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import SQL
 
 METHODS = [("cash", "Tiền mặt"), ("transfer", "Chuyển khoản")]
-STATES = [("parked", "Đang gửi"), ("done", "Đã hoàn tất"), ("cancelled", "Đã hủy")]
+STATES = [("parked", "Đang gửi"), ("done", "Đã trả xe"), ("cancelled", "Đã hủy")]
 STAFF = "uth_parking.group_parking_staff"
 ADMIN = "uth_parking.group_parking_admin"
+PARKING_FEE = 5000
+PLATE_SEPARATORS = re.compile(r"[.\-\s]+")
 
 
-def plate_key(value):
-    key = re.sub(r"[.\-\s]+", "", (value or "").upper())
+def plate_key(env, value):
+    key = PLATE_SEPARATORS.sub("", (value or "").upper())
     if not re.fullmatch(r"[0-9]{2}[A-Z][0-9A-Z][0-9]{4,5}", key):
-        raise ValidationError(_("Biển số xe máy không hợp lệ. Ví dụ: 59-A1 123.45."))
+        raise ValidationError(env._("Biển số xe máy không hợp lệ. Ví dụ: 59-A1 123.45."))
     return key
+
+
+def search_plate(_records, operator, value):
+    if operator in ("like", "ilike", "=like", "=ilike", "not like", "not ilike") and isinstance(value, str):
+        value = PLATE_SEPARATORS.sub("", value)
+    return [("plate", operator, value)]
 
 
 def require_group(env, group=STAFF):
@@ -34,6 +42,7 @@ def serialize(record):
 
 
 class ParkingStudent(models.Model):
+    # Retain the old schema for existing databases. This model has no parking ACL or UI.
     _name = "parking.student"
     _description = "Sinh viên"
     _rec_name = "name"
@@ -50,30 +59,15 @@ class ParkingStudent(models.Model):
     ticket_ids = fields.One2many("parking.ticket", "student_id", string="Lịch sử gửi xe")
     _unique_code = models.Constraint("UNIQUE(code)", "Mã sinh viên đã tồn tại.")
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        return super().create([{**v, "code": self._code(v.get("code"))} for v in vals_list])
-
-    def write(self, vals):
-        if "code" in vals:
-            vals = {**vals, "code": self._code(vals["code"])}
-        return super().write(vals)
-
-    @api.model
-    def _code(self, value):
-        value = (value or "").strip().upper()
-        if not value:
-            raise ValidationError(_("Cần nhập mã sinh viên."))
-        return value
-
 
 class ParkingVehicle(models.Model):
     _name = "parking.vehicle"
     _description = "Xe máy"
     _rec_name = "plate"
 
-    plate = fields.Char(required=True, index=True, string="Biển số")
-    student_id = fields.Many2one("parking.student", string="Chủ phương tiện", ondelete="restrict", groups=ADMIN)
+    plate = fields.Char(required=True, index=True, search=search_plate, string="Biển số")
+    student_id = fields.Many2one("parking.student", string="Chủ phương tiện (dữ liệu cũ)", ondelete="restrict",
+                                 groups="base.group_no_one", copy=False, readonly=True)
     brand = fields.Char(string="Hãng xe")
     model_name = fields.Char(string="Dòng xe")
     color = fields.Char(string="Màu")
@@ -92,17 +86,17 @@ class ParkingVehicle(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([{**v, "plate": plate_key(v.get("plate"))} for v in vals_list])
+        return super().create([{**v, "plate": plate_key(self.env, v.get("plate"))} for v in vals_list])
 
     def write(self, vals):
-        if "plate" in vals or vals.get("active") is False:
+        if "plate" in vals or ("active" in vals and not vals["active"]):
             self.check_access("write")
             for vehicle in self.sorted("id"):
                 serialize(vehicle)
                 if vehicle.parked:
                     raise ValidationError(_("Không thể đổi biển số hoặc lưu trữ xe đang gửi."))
         if "plate" in vals:
-            vals = {**vals, "plate": plate_key(vals["plate"])}
+            vals = {**vals, "plate": plate_key(self.env, vals["plate"])}
         return super().write(vals)
 
 
@@ -143,7 +137,7 @@ class ParkingZone(models.Model):
                 count = self.env["parking.ticket"].search_count([("zone_id", "=", zone.id), ("state", "=", "parked")])
                 if vals.get("capacity", zone.capacity) < count:
                     raise ValidationError(_("Sức chứa mới thấp hơn số xe đang gửi."))
-                if count and vals.get("active") is False:
+                if count and "active" in vals and not vals["active"]:
                     raise ValidationError(_("Khu vực vẫn còn xe đang gửi."))
         return super().write(vals)
 
@@ -152,8 +146,13 @@ class ParkingConfig(models.Model):
     _name = "parking.config"
     _description = "Cấu hình phí gửi xe"
 
-    fee = fields.Integer(required=True, default=5000, string="Phí mỗi lượt (VNĐ)")
+    fee = fields.Integer(required=True, default=PARKING_FEE, string="Phí mỗi lượt (VNĐ)")
     _positive_fee = models.Constraint("CHECK(fee > 0)", "Phí gửi xe phải lớn hơn 0.")
+
+    @api.constrains("fee")
+    def _check_fixed_fee(self):
+        if any(config.fee != PARKING_FEE for config in self):
+            raise ValidationError(_("Phí gửi xe cố định là 5.000 VNĐ/lượt."))
 
 
 class ParkingOperator(models.Model):
@@ -163,7 +162,11 @@ class ParkingOperator(models.Model):
     employee_id = fields.Many2one("hr.employee", required=True, ondelete="restrict", string="Nhân viên")
     name = fields.Char(compute="_compute_name", inverse="_inverse_name", store=True, string="Họ và tên")
     user_id = fields.Many2one("res.users", ondelete="restrict", string="Tài khoản Odoo")
-    active = fields.Boolean(default=True, string="Hoạt động")
+    login = fields.Char(related="user_id.login", string="Tên đăng nhập")
+    account_status = fields.Selection([
+        ("active", "Hoạt động"), ("locked", "Đã khóa"), ("unlinked", "Chưa liên kết"),
+    ], compute="_compute_account_status", compute_sudo=True, string="Đăng nhập")
+    active = fields.Boolean(default=True, string="Hồ sơ đang dùng")
     _unique_employee = models.Constraint("UNIQUE(employee_id)", "Nhân viên đã có trong danh sách bãi xe.")
     _unique_user = models.Constraint("UNIQUE(user_id)", "Tài khoản đã liên kết với nhân viên bãi xe.")
 
@@ -171,6 +174,23 @@ class ParkingOperator(models.Model):
     def _compute_name(self):
         for operator in self:
             operator.name = operator.employee_id.sudo().name
+
+    @api.depends("user_id", "user_id.active")
+    def _compute_account_status(self):
+        for operator in self:
+            user = operator.user_id
+            if not user:
+                operator.account_status = "unlinked"
+            else:
+                operator.account_status = "active" if user.active else "locked"
+
+    @api.model
+    def _ensure_guard_profile(self, user):
+        operators = self.with_context({}, active_test=False).sudo().with_company(user.company_id)
+        profile = operators.search([("user_id", "=", user.id)], limit=1)
+        if not profile:
+            profile = operators.create({"name": user.name, "user_id": user.id})
+        return profile
 
     def _inverse_name(self):
         for operator in self:
@@ -211,9 +231,10 @@ class ParkingTicket(models.Model):
     _order = "entry_at desc, id desc"
 
     name = fields.Char(required=True, readonly=True, index=True, copy=False, string="Mã vé")
-    plate = fields.Char(required=True, readonly=True, index=True, string="Biển số")
+    plate = fields.Char(required=True, readonly=True, index=True, search=search_plate, string="Biển số")
     vehicle_id = fields.Many2one("parking.vehicle", required=True, ondelete="restrict", index=True, string="Xe máy")
-    student_id = fields.Many2one("parking.student", ondelete="restrict", index=True, string="Chủ phương tiện", groups=ADMIN)
+    student_id = fields.Many2one("parking.student", ondelete="restrict", index=True, string="Chủ phương tiện (dữ liệu cũ)",
+                                 groups="base.group_no_one", copy=False, readonly=True)
     zone_id = fields.Many2one("parking.zone", required=True, ondelete="restrict", index=True, string="Khu vực")
     entry_at = fields.Datetime(required=True, index=True, string="Giờ vào")
     exit_at = fields.Datetime(index=True, string="Giờ ra")
@@ -227,8 +248,9 @@ class ParkingTicket(models.Model):
     cancel_reason = fields.Text(string="Lý do hủy")
     cancelled_by = fields.Many2one("res.users", ondelete="restrict", string="Người hủy")
     cancelled_at = fields.Datetime(string="Thời điểm hủy")
-    invoice_id = fields.Many2one("account.move", ondelete="restrict", string="Hóa đơn", groups="account.group_account_invoice")
-    payment_ids = fields.One2many("parking.payment", "ticket_id", string="Giao dịch", groups=ADMIN)
+    invoice_id = fields.Many2one("account.move", ondelete="restrict", string="Hóa đơn (dữ liệu cũ)",
+                                 groups="base.group_no_one", copy=False, readonly=True)
+    payment_ids = fields.One2many("parking.payment", "ticket_id", string="Giao dịch", groups=STAFF)
     revision = fields.Integer(copy=False)
     _unique_number = models.Constraint("UNIQUE(name)", "Mã vé bị trùng.")
     _active_vehicle = models.UniqueIndex("(vehicle_id) WHERE state = 'parked'", "Xe đã có vé đang gửi.")
@@ -238,16 +260,17 @@ class ParkingTicket(models.Model):
         "Vé hoàn tất cần có giờ ra, nhân viên và phương thức thanh toán.",
     )
 
-    @api.depends("entry_at", "exit_at")
+    @api.depends("entry_at", "exit_at", "cancelled_at")
     def _compute_stay(self):
         now = fields.Datetime.now()
         for rec in self:
-            rec.stay_minutes = max(0, int(((rec.exit_at or now) - rec.entry_at).total_seconds() // 60)) if rec.entry_at else 0
+            end = rec.exit_at or rec.cancelled_at or now
+            rec.stay_minutes = max(0, int((end - rec.entry_at).total_seconds() // 60)) if rec.entry_at else 0
 
     @api.model
-    def _check_in(self, plate, zone_id, allow_create, note=None):
+    def _check_in(self, plate, zone_id, allow_create, note=None, *, brand=None, model_name=None):
         require_group(self.env)
-        plate = plate_key(plate)
+        plate = plate_key(self.env, plate)
         zone = self.env["parking.zone"].sudo().browse(zone_id).exists()
         if not zone:
             raise UserError(_("Chọn khu vực giữ xe."))
@@ -258,22 +281,25 @@ class ParkingTicket(models.Model):
         if not vehicle and not allow_create:
             raise UserError(_("Chưa có biển số này. Chọn tạo nhanh xe máy để tiếp tục."))
         if not vehicle:
-            vehicle = self.env["parking.vehicle"].sudo().create({"plate": plate})
+            vehicle = self.env["parking.vehicle"].sudo().create({
+                "plate": plate, "brand": brand or False, "model_name": model_name or False,
+            })
         serialize(vehicle)
         if not vehicle.active:
             raise UserError(_("Xe đã lưu trữ. Hãy yêu cầu quản trị viên khôi phục hồ sơ xe."))
         tickets = self.sudo()
-        if tickets.search_count([("vehicle_id", "=", vehicle.id), ("state", "=", "parked")]):
-            raise UserError(_("Xe này đã có vé đang gửi."))
+        active = tickets.search([("vehicle_id", "=", vehicle.id), ("state", "=", "parked")], limit=1)
+        if active:
+            raise UserError(_("Xe này đã có vé đang gửi %s tại %s.", active.name, active.zone_id.name))
         if tickets.search_count([("zone_id", "=", zone.id), ("state", "=", "parked")]) >= zone.capacity:
             raise UserError(_("Khu vực đã đầy. Hãy chọn khu vực khác."))
-        return tickets._new_ticket(vehicle, zone, self.env.uid, fields.Datetime.now(), self.env.ref("uth_parking.fee").sudo().fee, note)
+        return tickets._new_ticket(vehicle, zone, self.env.uid, fields.Datetime.now(), PARKING_FEE, note)
 
     @api.model
     def _new_ticket(self, vehicle, zone, user_id, entry, fee, note=None):
         return self.create({
             "name": self.env["ir.sequence"].next_by_code("parking.ticket"),
-            "vehicle_id": vehicle.id, "plate": vehicle.plate, "student_id": vehicle.student_id.id,
+            "vehicle_id": vehicle.id, "plate": vehicle.plate,
             "zone_id": zone.id, "entry_at": entry, "entry_by": user_id, "fee": fee, "note": note,
         })
 
@@ -284,9 +310,12 @@ class ParkingTicket(models.Model):
         if re.fullmatch(r"UTH-[0-9]+", query):
             domain = [("name", "=", query)]
         else:
-            domain = [("vehicle_id.plate", "=", plate_key(query))]
+            domain = [("plate", "=", plate_key(self.env, query))]
         ticket = self.search([("state", "=", "parked")] + domain, limit=1)
         if not ticket:
+            paid = self.search([("state", "=", "done")] + domain, limit=1, order="exit_at desc, id desc")
+            if paid:
+                raise UserError(_("Không tìm thấy vé đang gửi. Vé %s đã hoàn tất thanh toán.", paid.name))
             raise UserError(_("Không tìm thấy vé đang gửi. Vé có thể đã được trả hoặc hủy."))
         return ticket
 
@@ -314,7 +343,7 @@ class ParkingTicket(models.Model):
 
     def _cancel(self, reason):
         self.ensure_one()
-        require_group(self.env, ADMIN)
+        require_group(self.env)
         if not (reason or "").strip():
             raise ValidationError(_("Cần nhập lý do hủy vé."))
         ticket = self.sudo()
@@ -325,32 +354,6 @@ class ParkingTicket(models.Model):
         ticket.write({"state": "cancelled", "cancel_reason": reason.strip(),
                       "cancelled_at": fields.Datetime.now(), "cancelled_by": self.env.uid})
 
-    def action_create_invoice(self):
-        self.ensure_one()
-        require_group(self.env, ADMIN)
-        require_group(self.env, "account.group_account_invoice")
-        ticket = self.sudo()
-        serialize(ticket)
-        if ticket.state != "done" or not ticket.student_id:
-            raise UserError(_("Cần vé đã thanh toán và có liên hệ để lập hóa đơn nháp."))
-        moves = self.env["account.move"]
-        if not ticket.invoice_id:
-            journal = self.env["account.journal"].search([("type", "=", "sale"), ("company_id", "=", self.env.company.id)], limit=1)
-            if not journal or not journal.default_account_id:
-                raise UserError(_("Hãy cấu hình nhật ký bán hàng và tài khoản doanh thu trước."))
-            move = moves.create({
-                "move_type": "out_invoice", "journal_id": journal.id, "partner_id": ticket.student_id.partner_id.id,
-                "currency_id": self.env.ref("base.VND").id, "invoice_origin": ticket.name,
-                "invoice_line_ids": [Command.create({
-                    "name": _("Phí gửi xe %s", ticket.name), "quantity": 1,
-                    "account_id": journal.default_account_id.id, "price_unit": ticket.fee,
-                    "tax_ids": [Command.clear()],
-                })],
-            })
-            ticket.invoice_id = move
-        return {"type": "ir.actions.act_window", "res_model": "account.move", "view_mode": "form",
-                "res_id": ticket.invoice_id.id}
-
 
 class ParkingPayment(models.Model):
     _name = "parking.payment"
@@ -359,7 +362,7 @@ class ParkingPayment(models.Model):
 
     name = fields.Char(required=True, index=True, string="Mã giao dịch")
     ticket_id = fields.Many2one("parking.ticket", required=True, ondelete="restrict", index=True, string="Vé")
-    plate = fields.Char(related="ticket_id.plate", store=True, index=True, string="Biển số")
+    plate = fields.Char(related="ticket_id.plate", store=True, index=True, search=search_plate, string="Biển số")
     zone_id = fields.Many2one(related="ticket_id.zone_id", store=True, index=True, string="Khu vực")
     amount = fields.Integer(required=True, string="Số tiền (VNĐ)")
     method = fields.Selection(METHODS, required=True, string="Phương thức")

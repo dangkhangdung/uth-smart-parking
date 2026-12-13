@@ -1,8 +1,138 @@
 <odoo>
-<record id="in_form" model="ir.ui.view"><field name="name">Nhận xe</field><field name="model">parking.gate.in</field><field name="arch" type="xml"><form> <sheet><div class="oe_title"><h1>Xe vào</h1><p>Nhập biển số và chọn khu vực còn chỗ.</p></div><group><field name="plate" placeholder="59-A1 123.45"/><field name="vehicle_id" readonly="1"/><field name="zone_id" options="{'no_create': True, 'no_open': True}"/><field name="allow_create"/><field name="note"/></group><button name="action_confirm" type="object" string="Xác nhận xe vào" class="btn-primary"/></sheet></form></field></record>
-<record id="action_gate_in" model="ir.actions.act_window"><field name="name">Xe vào</field><field name="res_model">parking.gate.in</field><field name="view_mode">form</field></record>
-<record id="out_form" model="ir.ui.view"><field name="name">Trả xe</field><field name="model">parking.gate.out</field><field name="arch" type="xml"><form><sheet><div class="oe_title"><h1>Xe ra</h1></div><group><field name="query" placeholder="UTH-000001 hoặc biển số"/><button name="action_find" type="object" string="Tra cứu vé" class="btn-primary"/></group><group invisible="not ticket_id"><group><field name="ticket_id"/><field name="plate"/><field name="zone_id"/><field name="entry_at"/><field name="estimated_exit_at"/><field name="stay_minutes"/></group><group><field name="fee"/><field name="method" widget="radio"/><field name="received"/></group></group><button name="action_confirm" type="object" string="Xác nhận thu tiền và trả xe" invisible="not ticket_id" class="btn-primary" confirm="Xác nhận đã nhận đủ tiền cho vé này?"/></sheet></form></field></record>
-<record id="action_gate_out" model="ir.actions.act_window"><field name="name">Xe ra</field><field name="res_model">parking.gate.out</field><field name="view_mode">form</field></record>
-<record id="cancel_form" model="ir.ui.view"><field name="name">Hủy vé</field><field name="model">parking.gate.cancel</field><field name="arch" type="xml"><form><group><field name="ticket_id" readonly="1" force_save="1"/><field name="reason"/></group><footer><button name="action_confirm" type="object" class="btn-primary" string="Xác nhận hủy"/><button string="Quay lại" special="cancel" class="btn-secondary"/></footer></form></field></record>
-<record id="action_gate_cancel" model="ir.actions.act_window"><field name="name">Hủy vé</field><field name="res_model">parking.gate.cancel</field><field name="view_mode">form</field><field name="target">new</field></record>
+    <record id="in_form" model="ir.ui.view">
+        <field name="name">Nhận xe</field>
+        <field name="model">parking.gate.in</field>
+        <field name="arch" type="xml">
+            <form class="o_uth_gate o_uth_gate_work o_uth_gate_in">
+                <sheet>
+                    <div class="uth-gate-header">
+                        <i class="fa fa-sign-in" title="Xe vào" aria-hidden="true"/>
+                        <div><h1>Xe vào</h1><p>Nhập biển số và chọn khu vực để tạo vé gửi xe.</p></div>
+                    </div>
+                    <field name="vehicle_id" invisible="1"/>
+                    <div class="uth-gate-grid">
+                        <div class="uth-gate-field">
+                            <label for="plate" class="uth-required"/>
+                            <field name="plate" placeholder="59-A1 123.45"/>
+                        </div>
+                        <div class="uth-gate-field">
+                            <label for="zone_id" class="uth-required"/>
+                            <field name="zone_id" placeholder="Chọn khu giữ xe" options="{'no_create': True, 'no_open': True}"/>
+                        </div>
+                        <div class="uth-gate-vehicle uth-gate-span" invisible="not vehicle_id">
+                            <strong>Xe đã có hồ sơ</strong>
+                            <field name="existing_brand" readonly="1" invisible="not existing_brand"/>
+                            <span invisible="existing_brand">Chưa lưu hãng xe</span>
+                            <span invisible="not existing_model" aria-hidden="true">·</span>
+                            <field name="existing_model" readonly="1" invisible="not existing_model"/>
+                        </div>
+                        <div class="uth-gate-check uth-gate-span" invisible="not plate or vehicle_id">
+                            <field name="allow_create"/>
+                            <label for="allow_create"/>
+                        </div>
+                        <div class="uth-gate-field" invisible="vehicle_id or not allow_create">
+                            <label for="brand" string="Hãng hoặc dòng xe (tùy chọn)"/>
+                            <field name="brand" widget="uth_vehicle_choice" placeholder="Gõ hãng hoặc dòng xe"/>
+                        </div>
+                        <div class="uth-gate-field" invisible="vehicle_id or not allow_create or brand != 'other'">
+                            <label for="other_brand"/>
+                            <field name="other_brand" required="not vehicle_id and allow_create and brand == 'other'" placeholder="Nhập tên hãng"/>
+                        </div>
+                    </div>
+                    <details class="uth-gate-note">
+                        <summary>Ghi chú (tùy chọn)</summary>
+                        <div class="uth-gate-field">
+                            <label for="note" class="visually-hidden"/>
+                            <field name="note" placeholder="Ghi chú nếu cần"/>
+                        </div>
+                    </details>
+                    <div class="uth-gate-actions">
+                        <button name="action_confirm" type="object" string="Xác nhận xe vào" class="btn-primary"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_gate_in" model="ir.actions.act_window">
+        <field name="name">Xe vào</field>
+        <field name="res_model">parking.gate.in</field>
+        <field name="view_mode">form</field>
+    </record>
+    <record id="out_form" model="ir.ui.view">
+        <field name="name">Trả xe</field>
+        <field name="model">parking.gate.out</field>
+        <field name="arch" type="xml">
+            <form class="o_uth_gate o_uth_gate_work o_uth_gate_out">
+                <sheet>
+                    <div class="uth-gate-header">
+                        <i class="fa fa-sign-out" title="Xe ra" aria-hidden="true"/>
+                        <div><h1>Xe ra</h1><p>Tra cứu vé, đối chiếu biển số và xác nhận khoản đã thu.</p></div>
+                    </div>
+                    <div class="uth-gate-lookup">
+                        <div class="uth-gate-field">
+                            <label for="query" class="uth-required"/>
+                            <field name="query" placeholder="UTH-000001 hoặc biển số"/>
+                        </div>
+                        <div class="uth-gate-actions">
+                            <button name="action_find" type="object" string="Tra cứu vé" class="btn-primary"/>
+                        </div>
+                    </div>
+                    <div invisible="not ticket_id" class="uth-gate-detail">
+                        <section class="uth-checkout-card">
+                            <h2>Thông tin vé</h2>
+                            <dl class="uth-ticket-summary">
+                                <dt>Mã vé</dt><dd><field name="ticket_id" options="{'no_open': True}"/></dd>
+                                <dt>Biển số</dt><dd><field name="plate"/></dd>
+                                <dt>Khu vực</dt><dd><field name="zone_id" options="{'no_open': True}"/></dd>
+                                <dt>Giờ vào</dt><dd><field name="entry_at"/></dd>
+                                <dt>Đã gửi (phút)</dt><dd><field name="stay_minutes"/></dd>
+                            </dl>
+                        </section>
+                        <section class="uth-checkout-card">
+                            <div class="uth-checkout-total">
+                                <h2>Cần thu</h2>
+                                <div><field name="fee" class="uth-gate-fee"/> <span>VNĐ</span></div>
+                            </div>
+                            <label for="method" class="uth-method-label"/>
+                            <field name="method" class="uth-gate-method" widget="radio"/>
+                            <div class="uth-gate-payment-check">
+                                <field name="received" nolabel="1"/>
+                                <label for="received"/>
+                            </div>
+                        </section>
+                    </div>
+                    <div invisible="not ticket_id" class="uth-gate-actions">
+                        <button name="action_confirm" type="object" string="Xác nhận thu tiền và trả xe" class="btn-primary" confirm="Xác nhận đã nhận đủ tiền cho vé này?"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_gate_out" model="ir.actions.act_window">
+        <field name="name">Xe ra</field>
+        <field name="res_model">parking.gate.out</field>
+        <field name="view_mode">form</field>
+    </record>
+    <record id="cancel_form" model="ir.ui.view">
+        <field name="name">Hủy vé</field>
+        <field name="model">parking.gate.cancel</field>
+        <field name="arch" type="xml">
+            <form class="o_uth_gate">
+                <group>
+                    <field name="ticket_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                    <field name="reason" placeholder="Ví dụ: Nhập sai biển số"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" class="btn-danger" string="Xác nhận hủy"/>
+                    <button string="Quay lại" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_gate_cancel" model="ir.actions.act_window">
+        <field name="name">Hủy vé</field>
+        <field name="res_model">parking.gate.cancel</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
 </odoo>

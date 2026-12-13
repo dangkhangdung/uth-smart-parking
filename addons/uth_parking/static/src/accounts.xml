@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="uth_parking.Accounts">
+        <main class="o_uth_report o_uth_accounts">
+            <div class="uth-revenue-content">
+                <header class="uth-revenue-header uth-account-heading">
+                    <div><h1>Quản lý tài khoản</h1><p>Tạo và quản lý tài khoản đăng nhập của bảo vệ.</p></div>
+                    <div t-if="state.data" class="uth-revenue-actions">
+                        <button type="button" class="btn btn-outline-primary" t-on-click="() => this.action.doAction('uth_parking.action_account_events')">Nhật ký tài khoản</button>
+                        <button type="button" class="btn btn-primary" t-att-disabled="state.busy" t-on-click="() => this.edit()">Tạo tài khoản bảo vệ</button>
+                    </div>
+                </header>
+                <p t-if="state.busy" class="uth-account-feedback" role="status">Đang xử lý…</p>
+                <p t-if="state.error" class="alert alert-danger uth-account-feedback" role="alert" t-esc="state.error"/>
+                <section t-if="state.secret" class="uth-account-panel" role="status">
+                    <h2>Mật khẩu tạm thời</h2>
+                    <p>Gửi riêng mật khẩu này cho <strong t-esc="state.secret.login"/> để họ đăng nhập và đổi mật khẩu. Mật khẩu chỉ hiển thị lần này.</p>
+                    <div class="uth-revenue-actions">
+                        <input aria-label="Mật khẩu tạm thời" class="form-control uth-account-secret" readonly="readonly" t-att-value="state.secret.password" t-on-focus="(event) => event.target.select()"/>
+                        <button type="button" class="btn btn-outline-primary" t-on-click="() => this.state.secret = null">Đóng</button>
+                    </div>
+                </section>
+                <section t-if="state.editor" class="uth-account-panel">
+                    <h2 t-esc="state.editor.id ? 'Chỉnh sửa tài khoản bảo vệ' : 'Tạo tài khoản bảo vệ'"/>
+                    <form t-on-submit.prevent="save" class="uth-account-filters">
+                        <label>Họ và tên<input class="form-control" required="required" maxlength="120" t-model="state.editor.name"/></label>
+                        <label>Tên đăng nhập<input class="form-control" required="required" maxlength="80" t-model="state.editor.login"/></label>
+                        <div class="uth-revenue-actions">
+                            <button type="submit" class="btn btn-primary" t-att-disabled="state.busy">Lưu tài khoản</button>
+                            <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy" t-on-click="() => this.state.editor = null">Hủy</button>
+                        </div>
+                    </form>
+                </section>
+                <t t-if="state.data">
+                    <form class="uth-account-filters uth-account-panel" t-on-submit.prevent="() => this.load()">
+                        <label>Tìm tài khoản<input class="form-control" type="search" placeholder="Tên hoặc tên đăng nhập" maxlength="120" t-model="state.query"/></label>
+                        <label>Vai trò<select aria-label="Vai trò" class="form-select" t-model="state.role">
+                            <option value="all">Tất cả vai trò</option><option value="admin">Quản trị viên</option><option value="staff">Nhân viên bảo vệ</option>
+                        </select></label>
+                        <label>Trạng thái<select aria-label="Trạng thái" class="form-select" t-model="state.status">
+                            <option value="all">Tất cả trạng thái</option><option value="active">Hoạt động</option><option value="locked">Đã khóa</option>
+                        </select></label>
+                        <div class="uth-revenue-actions"><button type="submit" class="btn btn-outline-primary" t-att-disabled="state.busy">Tìm kiếm</button></div>
+                    </form>
+                    <section class="uth-revenue-breakdown">
+                        <p t-if="!state.data.rows.length" class="uth-revenue-empty">Không tìm thấy tài khoản.</p>
+                        <div t-else="" class="table-responsive" tabindex="0" role="region" aria-label="Danh sách tài khoản">
+                            <table class="uth-account-table">
+                                <thead><tr><th scope="col">Họ và tên</th><th scope="col">Tên đăng nhập</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col">Thao tác</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="state.data.rows" t-as="account" t-key="account.id">
+                                        <th scope="row" t-esc="account.name"/><td t-esc="account.login"/>
+                                        <td t-esc="account.role === 'admin' ? 'Quản trị viên' : 'Nhân viên bảo vệ'"/>
+                                        <td><span class="uth-account-status" t-att-class="account.active ? 'is-active' : 'is-locked'" t-esc="account.active ? 'Hoạt động' : 'Đã khóa'"/></td>
+                                        <td t-esc="this.formatDate(account.created)"/>
+                                        <td>
+                                            <div t-if="account.manageable" class="uth-revenue-actions">
+                                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy" t-on-click="() => this.edit(account)">Chỉnh sửa</button>
+                                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy" t-on-click="() => this.confirm(account, true)">Đặt lại mật khẩu</button>
+                                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy" t-on-click="() => this.confirm(account)" t-esc="account.active ? 'Khóa' : 'Mở khóa'"/>
+                                            </div>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="uth-account-pager">
+                            <span t-esc="state.data.total + ' tài khoản'"/>
+                            <div t-if="state.data.total > state.data.limit" class="uth-revenue-actions">
+                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy || state.data.page === 0" t-on-click="() => this.load(state.data.page - 1)">Trang trước</button>
+                                <button type="button" class="btn btn-outline-primary" t-att-disabled="state.busy || (state.data.page + 1) * state.data.limit >= state.data.total" t-on-click="() => this.load(state.data.page + 1)">Trang sau</button>
+                            </div>
+                        </div>
+                    </section>
+                </t>
+            </div>
+        </main>
+    </t>
+    <t t-name="uth_parking.PersonalPassword">
+        <main class="o_uth_report o_uth_accounts">
+            <div class="uth-revenue-content uth-personal-password">
+                <header class="uth-revenue-header"><h1>Đổi mật khẩu cá nhân</h1><p>Mật khẩu mới cần có từ 12 đến 128 ký tự.</p></header>
+                <div t-if="state.done" class="alert alert-success uth-account-feedback" role="status">
+                    Đã đổi mật khẩu. <a href="/web/session/logout?redirect=/web/login">Đăng nhập lại</a>
+                </div>
+                <form t-else="" class="uth-account-panel" t-on-submit.prevent="save">
+                    <p t-if="state.error" class="alert alert-danger" role="alert" t-esc="state.error"/>
+                    <label>Mật khẩu hiện tại<input type="password" required="required" autocomplete="current-password" class="form-control" t-model="state.current"/></label>
+                    <label>Mật khẩu mới<input type="password" required="required" minlength="12" maxlength="128" autocomplete="new-password" class="form-control" t-model="state.password"/></label>
+                    <label>Nhập lại mật khẩu mới<input type="password" required="required" maxlength="128" autocomplete="new-password" class="form-control" t-model="state.confirmation"/></label>
+                    <div class="uth-revenue-actions"><button type="submit" class="btn btn-primary" t-att-disabled="state.busy">Đổi mật khẩu</button></div>
+                </form>
+            </div>
+        </main>
+    </t>
+</templates>

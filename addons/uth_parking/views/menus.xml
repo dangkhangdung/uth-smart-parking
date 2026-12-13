@@ -1,18 +1,27 @@
 <odoo>
 <record id="action_dashboard" model="ir.actions.client"><field name="name">Tổng quan</field><field name="tag">uth_parking.dashboard</field></record>
-<menuitem id="parking_root" name="UTH Smart Parking" sequence="20" groups="group_parking_staff"/>
+<record id="action_revenue_summary" model="ir.actions.client">
+    <field name="name">Doanh thu</field>
+    <field name="tag">uth_parking.revenue</field>
+</record>
+<record id="action_visits_summary" model="ir.actions.client">
+    <field name="name">Lượt gửi xe</field>
+    <field name="tag">uth_parking.visits</field>
+</record>
+<menuitem id="parking_root" name="UTH Smart Parking" sequence="1" action="action_dashboard" groups="group_parking_staff"/>
 <menuitem id="menu_dash" name="Tổng quan" parent="parking_root" sequence="10" action="action_dashboard"/>
 <menuitem id="menu_in" name="Xe vào" parent="parking_root" sequence="20" action="action_gate_in"/>
 <menuitem id="menu_out" name="Xe ra" parent="parking_root" sequence="30" action="action_gate_out"/>
 <menuitem id="menu_tickets" name="Vé gửi xe" parent="parking_root" sequence="40" action="action_ticket"/>
-<menuitem id="menu_students" name="Sinh viên" parent="parking_root" sequence="50" action="action_student" groups="uth_parking.group_parking_admin"/>
 <menuitem id="menu_vehicles" name="Phương tiện" parent="parking_root" sequence="60" action="action_vehicle"/>
 <menuitem id="menu_zones" name="Khu vực bãi xe" parent="parking_root" sequence="70" action="action_zone"/>
-<menuitem id="menu_payments" name="Thanh toán" parent="parking_root" sequence="80" action="action_payment" groups="uth_parking.group_parking_admin"/>
-<menuitem id="menu_reports" name="Báo cáo" parent="parking_root" sequence="90" groups="uth_parking.group_parking_admin"/>
-<menuitem id="menu_revenue" name="Doanh thu" parent="menu_reports" sequence="10" action="action_payment_report" groups="uth_parking.group_parking_admin"/>
-<menuitem id="menu_counts" name="Lượt gửi xe" parent="menu_reports" sequence="20" action="action_ticket_report" groups="uth_parking.group_parking_admin"/>
-<menuitem id="menu_config" name="Cấu hình" parent="parking_root" sequence="100" groups="uth_parking.group_parking_admin"/>
-<menuitem id="menu_fees" name="Bảng giá" parent="menu_config" sequence="10" action="action_fee" groups="uth_parking.group_parking_admin"/>
+<menuitem id="menu_payments" name="Lịch sử giao dịch" parent="parking_root" sequence="80" action="action_payment" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
+<menuitem id="menu_reports" name="Báo cáo" parent="parking_root" sequence="90" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
+<menuitem id="menu_revenue" name="Doanh thu" parent="menu_reports" sequence="10" action="action_revenue_summary" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
+<menuitem id="menu_counts" name="Lượt gửi xe" parent="menu_reports" sequence="20" action="action_visits_summary" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
+<menuitem id="menu_config" name="Cấu hình" parent="parking_root" sequence="100" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
+<menuitem id="menu_fees" name="Bảng giá" parent="menu_config" sequence="10" action="action_fee" groups="-uth_parking.group_parking_admin,uth_parking.group_parking_staff"/>
 <menuitem id="menu_operators" name="Nhân viên bãi xe" parent="menu_config" sequence="20" action="action_operator" groups="uth_parking.group_parking_admin"/>
+<menuitem id="menu_accounts" name="Quản lý tài khoản" parent="menu_config" sequence="30" action="action_accounts" groups="uth_parking.group_parking_admin"/>
+<menuitem id="menu_personal_password" name="Đổi mật khẩu" parent="menu_config" sequence="40" action="action_personal_password" groups="uth_parking.group_parking_staff"/>
 </odoo>

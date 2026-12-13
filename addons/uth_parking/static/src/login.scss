@@ -1,0 +1,25 @@
+.o_database_list:has(.uth-parking-login) {
+    max-width: 392px !important; // Odoo provides this size inline.
+    border: 1px solid #d4e2f0 !important;
+    border-radius: 14px;
+    background-color: #fff !important;
+
+    .card-body { padding: 22px; }
+    .uth-login-title { margin: 0 0 18px; color: #003b71; font-size: 1.35rem; font-weight: 500; text-align: center; }
+    a { color: #07548f; }
+    .form-control, .oe_login_buttons .btn {
+        min-height: 44px;
+    }
+    .form-control {
+        border-color: #b4c8dd;
+        &:focus { border-color: #0066b8; box-shadow: 0 0 0 .2rem rgba(0, 102, 184, .2); }
+    }
+    .btn-primary {
+        --btn-bg: #0066b8;
+        --btn-border-color: #0066b8;
+        --btn-hover-bg: #003b71;
+        --btn-hover-border-color: #003b71;
+        --btn-active-bg: #003b71;
+        --btn-active-border-color: #003b71;
+    }
+}

@@ -1,0 +1,31 @@
+<odoo>
+    <record id="parking_internal_contacts" model="ir.rule">
+        <field name="name">Vận hành bãi xe đọc liên hệ dùng cho phiên làm việc</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">[('id', 'in', [user.partner_id.id] + user.company_ids.partner_id.ids)] if user.has_group('uth_parking.group_parking_staff') and not user.has_group('base.group_system') else []</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="parking_no_contact_management" model="ir.rule">
+        <field name="name">Vận hành bãi xe không quản lý danh bạ</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">[('id', '=', False)] if user.has_group('uth_parking.group_parking_staff') and not user.has_group('base.group_system') else []</field>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="parking_no_discuss_channels" model="ir.rule">
+        <field name="name">Vận hành bãi xe không truy cập kênh Thảo luận</field>
+        <field name="model_id" ref="mail.model_discuss_channel"/>
+        <field name="domain_force">[('id', '=', False)] if user.has_group('uth_parking.group_parking_staff') and not user.has_group('base.group_system') else []</field>
+    </record>
+    <record id="parking_no_employee_directory" model="ir.rule">
+        <field name="name">Vận hành bãi xe không truy cập danh bạ nhân viên Odoo</field>
+        <field name="model_id" ref="hr.model_hr_employee_public"/>
+        <field name="domain_force">[('id', '=', False)] if user.has_group('uth_parking.group_parking_staff') and not user.has_group('base.group_system') else []</field>
+    </record>
+    <record id="parking_no_default_dashboards" model="ir.rule">
+        <field name="name">Vận hành bãi xe không truy cập báo cáo tổng quan Odoo</field>
+        <field name="model_id" ref="spreadsheet_dashboard.model_spreadsheet_dashboard"/>
+        <field name="domain_force">[('id', '=', False)] if user.has_group('uth_parking.group_parking_staff') and not user.has_group('base.group_system') else []</field>
+    </record>
+</odoo>

@@ -1,0 +1,107 @@
+.o_uth_report {
+    height: 100%;
+    overflow: auto;
+    background: #f5f7fa;
+    color: #162d43;
+    padding: clamp(16px, 3vw, 36px);
+    font-weight: 400;
+
+    .uth-revenue-content { max-width: 1160px; margin: 0 auto; }
+    .uth-revenue-header {
+        padding: clamp(18px, 3vw, 30px);
+        background: #eaf3fc;
+        border: 1px solid #d5e5f5;
+        border-radius: 16px;
+
+        h1 { color: #003b71; font-size: clamp(1.65rem, 4vw, 2.3rem); font-weight: 500; margin: 0 0 6px; }
+        p { color: #425b74; margin: 0; }
+    }
+
+    .uth-revenue-periods {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 20px 0 12px;
+        min-width: 0;
+
+        legend { font-size: 1rem; font-weight: 500; margin: 0 0 8px; }
+
+        button {
+            min-height: 44px;
+            padding: 6px 14px;
+            border: 1px solid #bdcfe2;
+            border-radius: 8px;
+            background: #fff;
+            color: #294661;
+
+            &:hover { border-color: #0066b8; }
+            &[aria-pressed="true"] { background: #003b71; border-color: #003b71; color: #fff; }
+            &:focus-visible { outline: 2px solid #0066cc; outline-offset: 2px; }
+            &:disabled { opacity: .7; }
+        }
+    }
+
+    .uth-revenue-feedback { margin: 0 0 12px; }
+    .uth-revenue-date { color: #425b74; margin: 0 0 10px; }
+    .uth-revenue-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 0 18px;
+        font-variant-numeric: tabular-nums;
+
+        > div { padding: 14px; border: 1px solid #dbe7f3; border-radius: 12px; background: #fff; min-width: 0; }
+        > div:first-child { background: #f0f7ff; border-color: #a8c9ec; }
+        dt { color: #425b74; font-weight: 400; }
+        dd { margin: 6px 0 0; color: #003b71; font-size: clamp(1rem, 2.4vw, 1.45rem); font-weight: 500; }
+    }
+
+    .uth-revenue-breakdown {
+        border: 1px solid #dbe7f3;
+        border-radius: 14px;
+        background: #fff;
+        padding: 12px;
+    }
+
+    .uth-revenue-table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+
+        h2 { font-size: 1.15rem; font-weight: 500; margin: 0; }
+    }
+
+    .uth-revenue-unit { color: #425b74; }
+
+    .uth-revenue-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        .btn { min-height: 44px; font-weight: 400; }
+        .btn-primary { --btn-bg: #0066b8; --btn-border-color: #0066b8; --btn-hover-bg: #003b71; --btn-hover-border-color: #003b71; }
+        .btn-outline-primary { --btn-color: #003b71; --btn-border-color: #a8bdd6; --btn-hover-bg: #003b71; --btn-hover-border-color: #003b71; }
+    }
+
+    .uth-revenue-table {
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+
+        th, td { padding: 10px 8px; border-bottom: 1px solid #edf2f8; text-align: right; }
+        th:first-child { text-align: left; }
+        th { font-weight: 500; }
+        thead th { background: #eff5fb; color: #294661; }
+        tbody td:last-child { color: #003b71; font-weight: 500; }
+    }
+
+    .uth-revenue-empty { margin: 0; padding: 16px 8px; color: #425b74; text-align: center; }
+
+    @media (max-width: 760px) {
+        .uth-revenue-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .uth-revenue-table { font-size: .85rem; }
+        .uth-revenue-table th, .uth-revenue-table td { padding: 8px 5px; }
+    }
+}

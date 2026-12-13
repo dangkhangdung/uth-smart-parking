@@ -13,4 +13,9 @@
         <field name="privilege_id" ref="privilege_parking"/>
         <field name="implied_ids" eval="[(4, ref('group_parking_staff'))]"/>
     </record>
+    <record id="account_event_company_rule" model="ir.rule">
+        <field name="name">Nhật ký tài khoản theo công ty</field>
+        <field name="model_id" ref="model_parking_account_event"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

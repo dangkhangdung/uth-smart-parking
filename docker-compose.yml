@@ -13,6 +13,7 @@ x-odoo: &odoo
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: uth_parking
       POSTGRES_USER: ${POSTGRES_USER:-odoo}
@@ -48,6 +49,11 @@ services:
         condition: service_completed_successfully
     ports:
       - "127.0.0.1:${PARKING_PORT:-8069}:8069"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8069/web/health?db_server_status=1', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
     restart: unless-stopped
 volumes:
   db-data:
