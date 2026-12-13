@@ -1,18 +1,102 @@
-# Cài đặt và vận hành
+# Cài đặt và vận hành UTH Smart Parking
 
-## Chuẩn bị
+Hướng dẫn này dùng PowerShell trên Windows. Docker Compose chạy Odoo Community 19 và PostgreSQL 16. Mỗi máy dùng database và cấu hình cục bộ riêng.
 
-1. Cài [Docker Desktop cho Windows](https://docs.docker.com/desktop/setup/install/windows-install/) với WSL 2 theo hướng dẫn của Docker. Mở Docker Desktop rồi chờ Docker Engine sẵn sàng.
-2. Mở PowerShell trong thư mục `UTH-Smart-Parking`. Chạy `docker version`, `docker compose version` và `git --version` để kiểm tra môi trường. Nếu cổng 8069 đã có dịch vụ khác, chọn cổng trống bằng `PARKING_PORT` trong `.env`.
-3. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1` để tạo `.env` với mật khẩu ngẫu nhiên. Trên nền tảng khác, sao chép `.env.example` sang `.env` rồi tự đặt ba mật khẩu mạnh. Để bắt đầu với bãi trống, để trống `PARKING_DEMO_PASSWORD` trước khi chạy lần đầu.
-4. Chạy `docker compose up -d`. Lần đầu Docker tải image, tạo database, cài module và nạp tiếng Việt. Service `init` thoát với mã 0 sau khi hoàn tất. Service `odoo` được mở sau bước này.
-5. Vào [http://localhost:8069](http://localhost:8069) và đăng nhập theo [README](../README.md). PostgreSQL dùng mạng nội bộ Compose.
+## 1. Nhận quyền truy cập và cài công cụ
+
+1. Đăng nhập GitHub bằng tài khoản được mời và chấp nhận lời mời vào repo Private. Chủ repo thêm thành viên từ **Settings → Collaborators → Add people**. [Mở repo `uth_parking_test`](https://github.com/dangkhangdung/uth_parking_test) · [Cách gửi lời mời trên GitHub](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository)
+2. Cài Git for Windows và mở lại PowerShell sau khi cài. [Tải Git for Windows](https://git-scm.com/install/windows)
+3. Cài Docker Desktop với WSL 2 theo hướng dẫn của Docker, khởi động lại nếu được yêu cầu, rồi mở Docker Desktop. [Cài Docker Desktop trên Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+4. Chạy các lệnh dưới đây. `docker version` cần hiển thị cả **Client** và **Server**.
+
+   ```powershell
+   git --version
+   docker version
+   docker compose version
+   ```
+
+## 2. Clone repo
+
+Mở PowerShell và chuyển tới nơi bạn muốn lưu dự án. Ví dụ lưu trong **Downloads**.
+
+```powershell
+Set-Location (Join-Path $env:USERPROFILE 'Downloads')
+git clone https://github.com/dangkhangdung/uth_parking_test.git
+Set-Location .\uth_parking_test
+Get-ChildItem -Name
+```
+
+Nếu Git mở trình duyệt xác thực, dùng tài khoản đã chấp nhận lời mời. Bản clone có `docker-compose.yml`, `addons` và `scripts` ngay trong thư mục gốc. Chạy các lệnh tiếp theo tại thư mục có `docker-compose.yml`. [Hướng dẫn clone của GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository)
+
+Nếu thư mục cùng tên đã tồn tại, dùng `git remote -v` để kiểm tra bản clone có `origin` trỏ tới `dangkhangdung/uth_parking_test`. Nếu đó là bản cũ hoặc dự án khác, clone bằng tên khác, ví dụ `git clone https://github.com/dangkhangdung/uth_parking_test.git uth_parking_local`, rồi chuyển vào `uth_parking_local`.
+
+## 3. Tạo file cấu hình
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+Test-Path -LiteralPath .env
+```
+
+`True` xác nhận `.env` đã có. Script sinh mật khẩu ngẫu nhiên riêng cho máy này và giữ nguyên file nếu đã tồn tại. Dùng `notepad .env` hoặc VS Code để mở file. Giữ `.env` trên máy và cấp mật khẩu cho người dùng qua kênh riêng.
+
+| Biến | Dùng để làm gì |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Odoo dùng để kết nối PostgreSQL. |
+| `PARKING_ADMIN_PASSWORD` | Mật khẩu ban đầu của tài khoản Odoo `admin`. |
+| `PARKING_DEMO_PASSWORD` | Mật khẩu của hai tài khoản mẫu và tùy chọn nạp dữ liệu trình diễn. |
+| `PARKING_PORT` | Cổng truy cập Odoo, mặc định `8069`. |
+
+Script mặc định bật dữ liệu trình diễn với 120 xe và 500 lượt gửi. Để bắt đầu với bãi trống, sửa dòng thành `PARKING_DEMO_PASSWORD=` **trước khi chạy lần đầu**. Ba khu A, B và C vẫn được tạo. GitHub cung cấp mã nguồn. Database, tài khoản cục bộ và logo đã cấu hình trong Odoo thuộc môi trường trên từng máy.
+
+## 4. Chạy Odoo lần đầu
+
+```powershell
+docker compose up -d
+docker compose ps -a
+```
+
+Lần đầu có thể mất vài phút để tải image, cài addon và nạp tiếng Việt. `init` hiện `Exited (0)` khi cài thành công. Khi cả `db` và `odoo` báo `healthy`, mở [trang đăng nhập](http://localhost:8069/web/login). Nếu đổi `PARKING_PORT`, mở cùng đường dẫn với cổng đã chọn.
+
+Để xem tiến độ, chạy `docker compose logs -f init odoo`. Nhấn `Ctrl+C` để thoát phần xem log. Container vẫn tiếp tục chạy.
+
+## 5. Đăng nhập và tạo tài khoản bảo vệ
+
+| Tên đăng nhập | Vai trò | Mật khẩu |
+| --- | --- | --- |
+| `admin` | Quản trị viên hệ thống và bãi xe | Giá trị `PARKING_ADMIN_PASSWORD` khi database mới được khởi tạo. |
+| `parking.manager` | Quản trị bãi xe mẫu | Giá trị `PARKING_DEMO_PASSWORD`, nếu đã nạp dữ liệu mẫu. |
+| `parking.staff` | Bảo vệ mẫu | Giá trị `PARKING_DEMO_PASSWORD`, nếu đã nạp dữ liệu mẫu. |
+| `baove01` đến `baove05` | Tài khoản bảo vệ có thể cấp riêng | Mật khẩu được tạo hoặc cấp trên database này. |
+
+Đăng nhập lần đầu bằng `admin`. Để thêm bảo vệ, vào **Cấu hình → Quản lý tài khoản → Tạo tài khoản bảo vệ**. Ghi lại mật khẩu tạm thời khi Odoo hiển thị. Để cấp cả năm tài khoản `baove01` đến `baove05`, có thể chạy lệnh sau. Script chỉ cấp mật khẩu cho tài khoản mới tạo.
+
+```powershell
+docker compose run --rm --no-deps odoo bash -ec '/entrypoint.sh odoo shell -d uth_parking --no-http < /opt/parking/provision_guards.py'
+```
+
+Làm theo [bài thử một lượt gửi xe](user-guide.md#thử-một-lượt-gửi-xe) để kiểm tra xe vào, xe ra và khoản thu 5.000 VNĐ.
+
+## 6. Bật, tắt và xử lý lỗi
+
+Mở Docker Desktop trước. Chạy `docker compose up -d` để bật hoặc `docker compose stop` để tắt. PostgreSQL và filestore vẫn nằm trong volume. Lệnh `docker compose down -v` xóa các volume, bao gồm dữ liệu bãi xe trên máy.
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Git báo `Repository not found` | Kiểm tra tên repo và tài khoản GitHub. Mở repo trên trình duyệt để kiểm tra đã nhận quyền. |
+| PowerShell không nhận `git` hoặc `docker` | Cài công cụ rồi mở cửa sổ PowerShell mới. Nếu Docker báo không kết nối được Server, mở Docker Desktop và chờ Engine. |
+| `no configuration file provided` | Chuyển đến thư mục có `docker-compose.yml`. |
+| Compose báo chưa đặt `POSTGRES_PASSWORD` | Kiểm tra `.env` nằm cùng cấp `docker-compose.yml`, rồi chạy lại bước tạo cấu hình. |
+| Cổng 8069 đang bận | Chọn cổng trống, ví dụ đặt `PARKING_PORT=8070`, chạy lại Compose rồi mở `http://localhost:8070/web/login`. |
+| `init` thoát với mã khác 0 | Xem `docker compose logs --tail 100 init db`. Nếu vừa đổi tên thư mục, mở PowerShell tại vị trí mới và chạy `docker compose up -d` để Compose cập nhật đường dẫn gắn mã nguồn. |
+| Odoo đang `starting` hoặc trình duyệt chưa kết nối được | Chờ thêm rồi chạy `docker compose ps -a` và `docker compose logs --tail 60 odoo`. `init` thoát với mã 0 là bình thường. |
+| Sai mật khẩu | Kiểm tra đúng tài khoản và đúng cổng của bản cài cục bộ. Nếu đã đổi mật khẩu trong Odoo, dùng mật khẩu hiện tại. Sửa `.env` sau khi đã khởi tạo database không đổi mật khẩu trong Odoo. |
 
 ## Cập nhật module
 
-Sao lưu trước khi cập nhật. Các lệnh chạy từ thư mục dự án.
+Sao lưu dữ liệu theo mục bên dưới trước khi lấy mã mới. Chạy các lệnh trong thư mục clone. Nếu Git báo nhánh đã rẽ hoặc có xung đột, xử lý thay đổi cục bộ trước khi cập nhật addon.
 
 ```powershell
+git pull --ff-only origin main
 docker compose stop odoo
 docker compose run --rm --no-deps odoo odoo -d uth_parking -u uth_parking --stop-after-init --no-http
 docker compose up -d
