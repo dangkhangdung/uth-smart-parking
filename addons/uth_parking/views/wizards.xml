@@ -3,7 +3,7 @@
         <field name="name">Nhận xe</field>
         <field name="model">parking.gate.in</field>
         <field name="arch" type="xml">
-            <form class="o_uth_gate o_uth_gate_work o_uth_gate_in">
+            <form class="o_uth_gate o_uth_gate_work o_uth_gate_in" js_class="uth_parking_gate_in">
                 <sheet>
                     <div class="uth-gate-header">
                         <i class="fa fa-sign-in" title="Xe vào" aria-hidden="true"/>

@@ -29,6 +29,7 @@
             "uth_parking/static/src/revenue.js",
             "uth_parking/static/src/revenue.xml",
             "uth_parking/static/src/revenue.scss",
+            "uth_parking/static/src/gate_in.js",
             "uth_parking/static/src/vehicle_choice.js",
             "uth_parking/static/src/vehicle_choice.xml",
             "uth_parking/static/src/accounts.js",
