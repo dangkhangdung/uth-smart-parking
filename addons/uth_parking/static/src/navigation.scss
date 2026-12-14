@@ -217,6 +217,14 @@
 }
 
 @media (max-width: 580px) {
+    .o_uth_analysis .o_breadcrumb {
+        gap: 6px;
+        align-items: flex-start;
+
+        > .text-truncate { flex: 1; min-width: 0; }
+        .text-truncate { white-space: normal; overflow-wrap: anywhere; }
+    }
+
     .o_uth_payment_list .o_list_table :is(th[data-name="name"], td[name="name"]) {
         min-width: 118px;
     }
