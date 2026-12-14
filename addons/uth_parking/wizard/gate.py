@@ -11,6 +11,7 @@ class ParkingGateIn(models.TransientModel):
 
     plate = fields.Char(required=True, string="Biển số")
     vehicle_id = fields.Many2one("parking.vehicle", compute="_compute_vehicle", string="Xe đã đăng ký")
+    existing_vehicle_active = fields.Boolean(related="vehicle_id.active")
     existing_brand = fields.Char(related="vehicle_id.brand", string="Hãng xe đã lưu")
     existing_model = fields.Char(related="vehicle_id.model_name", string="Dòng xe đã lưu")
     zone_id = fields.Many2one("parking.zone", required=True, domain=[("active", "=", True)], string="Khu vực")
@@ -30,7 +31,9 @@ class ParkingGateIn(models.TransientModel):
         for wizard in self:
             try:
                 key = plate_key(wizard.env, wizard.plate)
-                wizard.vehicle_id = self.env["parking.vehicle"].search([("plate", "=", key)], limit=1)
+                wizard.vehicle_id = self.env["parking.vehicle"].with_context(active_test=False).search(
+                    [("plate", "=", key)], limit=1
+                )
             except ValidationError:
                 wizard.vehicle_id = False
 

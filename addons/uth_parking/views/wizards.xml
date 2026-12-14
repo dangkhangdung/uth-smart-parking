@@ -10,16 +10,20 @@
                         <div><h1>Xe vào</h1><p>Nhập biển số và chọn khu vực để tạo vé gửi xe.</p></div>
                     </div>
                     <field name="vehicle_id" invisible="1"/>
+                    <field name="existing_vehicle_active" invisible="1"/>
                     <div class="uth-gate-grid">
                         <div class="uth-gate-field">
                             <label for="plate" class="uth-required"/>
-                            <field name="plate" placeholder="59-A1 123.45"/>
+                            <field name="plate" placeholder="59-A1 123.45 hoặc 59-MĐ1 123.45"/>
                         </div>
                         <div class="uth-gate-field">
                             <label for="zone_id" class="uth-required"/>
                             <field name="zone_id" placeholder="Chọn khu giữ xe" options="{'no_create': True, 'no_open': True}"/>
                         </div>
-                        <div class="uth-gate-vehicle uth-gate-span" invisible="not vehicle_id">
+                        <div class="alert alert-warning uth-gate-span" role="status" invisible="not vehicle_id or existing_vehicle_active">
+                            Xe đã lưu trữ. Hãy khôi phục hồ sơ trong mục Phương tiện trước khi nhận xe.
+                        </div>
+                        <div class="uth-gate-vehicle uth-gate-span" invisible="not vehicle_id or not existing_vehicle_active">
                             <strong>Xe đã có hồ sơ</strong>
                             <field name="existing_brand" readonly="1" invisible="not existing_brand"/>
                             <span invisible="existing_brand">Chưa lưu hãng xe</span>
@@ -30,13 +34,13 @@
                             <field name="allow_create"/>
                             <label for="allow_create"/>
                         </div>
-                        <div class="uth-gate-field" invisible="vehicle_id or not allow_create">
+                        <div class="uth-gate-field" invisible="not plate or vehicle_id or not allow_create">
                             <label for="brand" string="Hãng hoặc dòng xe (tùy chọn)"/>
                             <field name="brand" widget="uth_vehicle_choice" placeholder="Gõ hãng hoặc dòng xe"/>
                         </div>
-                        <div class="uth-gate-field" invisible="vehicle_id or not allow_create or brand != 'other'">
+                        <div class="uth-gate-field" invisible="not plate or vehicle_id or not allow_create or brand != 'other'">
                             <label for="other_brand"/>
-                            <field name="other_brand" required="not vehicle_id and allow_create and brand == 'other'" placeholder="Nhập tên hãng"/>
+                            <field name="other_brand" required="plate and not vehicle_id and allow_create and brand == 'other'" placeholder="Nhập tên hãng"/>
                         </div>
                     </div>
                     <details class="uth-gate-note">
@@ -47,7 +51,8 @@
                         </div>
                     </details>
                     <div class="uth-gate-actions">
-                        <button name="action_confirm" type="object" string="Xác nhận xe vào" class="btn-primary"/>
+                        <button name="action_confirm" type="object" string="Xác nhận xe vào" class="btn-primary"
+                                invisible="vehicle_id and not existing_vehicle_active"/>
                     </div>
                 </sheet>
             </form>
@@ -102,7 +107,12 @@
                         </section>
                     </div>
                     <div invisible="not ticket_id" class="uth-gate-actions">
-                        <button name="action_confirm" type="object" string="Xác nhận thu tiền và trả xe" class="btn-primary" confirm="Xác nhận đã nhận đủ tiền cho vé này?"/>
+                        <p class="text-muted mb-0" role="status" invisible="method and received">
+                            Chọn phương thức thanh toán và đánh dấu đã nhận đủ tiền để tiếp tục.
+                        </p>
+                        <button name="action_confirm" type="object" string="Xác nhận thu tiền và trả xe"
+                                class="btn-primary" invisible="not method or not received"
+                                confirm="Xác nhận đã nhận đủ tiền cho vé này?"/>
                     </div>
                 </sheet>
             </form>

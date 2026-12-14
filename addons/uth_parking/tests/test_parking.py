@@ -443,3 +443,69 @@ class TestParking(TransactionCase):
         self.assertEqual(operator.sudo().employee_id.name, "Ca sáng")
         operator.active = False
         self.assertFalse(operator.active)
+
+    def test_electric_plate_normalization_and_lookup(self):
+        ticket = self.park("59-MĐ1 123.45")
+        self.assertEqual(ticket.plate, "59MD112345")
+        self.assertEqual(self.tickets._find_parked("59-md1 123.45"), ticket)
+        self.assertEqual(self.tickets._find_parked("59-MĐ1 123.45"), ticket)
+        self.assertEqual(self.tickets.search([("plate", "ilike", "Mđ1 123")]), ticket)
+        with self.assertRaises(UserError), self.env.cr.savepoint():
+            self.park("59-MD1 123.45")
+        self.checkout(ticket, "cash")
+        self.assertEqual(self.park("59-md1 123.45").vehicle_id, ticket.vehicle_id)
+        for invalid in ("59-MĐ0 123.45", "59-MĐ12 123.45"):
+            with self.subTest(plate=invalid), self.assertRaises(ValidationError), self.env.cr.savepoint():
+                self.park(invalid)
+
+    def test_archived_vehicle_is_recognized_by_gate_in(self):
+        vehicle = self.env["parking.vehicle"].create({"plate": "59-MĐ1 543.21", "brand": "Yadea"})
+        vehicle.active = False
+        wizard = self.env["parking.gate.in"].with_user(self.staff).create({
+            "plate": "59-MD1 543.21", "zone_id": self.zone.id, "allow_create": True,
+        })
+        self.assertEqual(wizard.vehicle_id, vehicle)
+        self.assertFalse(wizard.existing_vehicle_active)
+        with self.assertRaisesRegex(UserError, "Xe đã lưu trữ"), self.env.cr.savepoint():
+            wizard.action_confirm()
+
+    def test_operator_links_only_parking_users_in_company(self):
+        ops = self.env["parking.operator"].with_user(self.manager)
+        admin = self.env.ref("base.user_admin")
+        allowed = self.env["res.users"].search(ops._parking_user_domain())
+        self.assertIn(self.staff, allowed)
+        self.assertIn(self.manager, allowed)
+        self.assertNotIn(admin, allowed)
+        self.assertNotIn(self.outsider, allowed)
+        company = self.env["res.company"].create({"name": "Công ty kiểm thử khác"})
+        foreign_guard = self.staff.copy({
+            "login": "uth-test-other-company",
+            "company_id": company.id,
+            "company_ids": [Command.set(company.ids)],
+        })
+        operator = ops.create({"name": "Trực ca", "user_id": self.staff.id})
+        for user in (admin, self.outsider, foreign_guard):
+            with self.subTest(login=user.login):
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    ops.create({"name": "Hồ sơ thử", "user_id": user.id})
+                with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                    operator.user_id = user
+                self.assertEqual(operator.sudo().user_id, self.staff)
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            ops.with_context(default_user_id=admin.id).create({"name": "Hồ sơ thử"})
+        operator.user_id = False
+        self.assertFalse(operator.user_id)
+
+    def test_cancelled_ticket_receipt_displays_no_collection(self):
+        ticket = self.park()
+        report = self.env["ir.actions.report"].with_user(self.staff)
+        parked_html, _ = report._render_qweb_html("uth_parking.action_ticket_print", ticket.ids)
+        self.assertIn("Phí gửi xe", parked_html.decode())
+        ticket._cancel("Biển số nhập nhầm")
+        cancelled_html, _ = report._render_qweb_html("uth_parking.action_ticket_print", ticket.ids)
+        html = cancelled_html.decode()
+        self.assertIn("Số tiền đã thu:", html)
+        self.assertIn("0 VNĐ", html)
+        self.assertNotIn("Phí gửi xe", html)
+        self.assertNotIn("Phương thức", html)
+        self.assertFalse(ticket.payment_ids)

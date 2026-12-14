@@ -19,7 +19,11 @@
                 <p>Mã vé <strong t-field="ticket.name"/></p><p>Biển số <strong t-field="ticket.plate"/></p>
                 <p>Khu vực <span t-field="ticket.zone_id"/></p><p>Giờ vào <span t-field="ticket.entry_at"/></p>
                 <p>Giờ ra <span t-field="ticket.exit_at"/></p><p>Trạng thái <span t-field="ticket.state"/></p>
-                <p>Phí gửi xe <span t-field="ticket.fee"/> VNĐ</p><p>Phương thức <span t-field="ticket.method"/></p>
+                <p t-if="ticket.state == 'cancelled'">Số tiền đã thu: <strong>0 VNĐ</strong></p>
+                <t t-else="">
+                    <p>Phí gửi xe <span t-field="ticket.fee"/> VNĐ</p>
+                    <p>Phương thức <span t-field="ticket.method"/></p>
+                </t>
             </div>
             </t>
         </t>

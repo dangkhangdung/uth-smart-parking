@@ -14,14 +14,14 @@ PLATE_SEPARATORS = re.compile(r"[.\-\s]+")
 
 def plate_key(env, value):
     key = PLATE_SEPARATORS.sub("", (value or "").upper())
-    if not re.fullmatch(r"[0-9]{2}[A-Z][0-9A-Z][0-9]{4,5}", key):
-        raise ValidationError(env._("Biển số xe máy không hợp lệ. Ví dụ: 59-A1 123.45."))
-    return key
+    if not re.fullmatch(r"[0-9]{2}(?:[A-Z][0-9A-Z][0-9]{4,5}|M[ĐD][1-9][0-9]{5})", key):
+        raise ValidationError(env._("Biển số xe máy không hợp lệ. Ví dụ: 59-A1 123.45 hoặc 59-MĐ1 123.45."))
+    return key.replace("Đ", "D")
 
 
 def search_plate(_records, operator, value):
-    if operator in ("like", "ilike", "=like", "=ilike", "not like", "not ilike") and isinstance(value, str):
-        value = PLATE_SEPARATORS.sub("", value)
+    if operator in ("=", "!=", "like", "ilike", "=like", "=ilike", "not like", "not ilike") and isinstance(value, str):
+        value = PLATE_SEPARATORS.sub("", value.upper()).replace("Đ", "D")
     return [("plate", operator, value)]
 
 
@@ -161,7 +161,10 @@ class ParkingOperator(models.Model):
 
     employee_id = fields.Many2one("hr.employee", required=True, ondelete="restrict", string="Nhân viên")
     name = fields.Char(compute="_compute_name", inverse="_inverse_name", store=True, string="Họ và tên")
-    user_id = fields.Many2one("res.users", ondelete="restrict", string="Tài khoản Odoo")
+    user_id = fields.Many2one(
+        "res.users", ondelete="restrict", string="Tài khoản Odoo",
+        domain=lambda self: self._parking_user_domain(),
+    )
     login = fields.Char(related="user_id.login", string="Tên đăng nhập")
     account_status = fields.Selection([
         ("active", "Hoạt động"), ("locked", "Đã khóa"), ("unlinked", "Chưa liên kết"),
@@ -169,6 +172,27 @@ class ParkingOperator(models.Model):
     active = fields.Boolean(default=True, string="Hồ sơ đang dùng")
     _unique_employee = models.Constraint("UNIQUE(employee_id)", "Nhân viên đã có trong danh sách bãi xe.")
     _unique_user = models.Constraint("UNIQUE(user_id)", "Tài khoản đã liên kết với nhân viên bãi xe.")
+
+    @api.model
+    def _parking_user_domain(self):
+        protected_users = [self.env.ref(xmlid).id for xmlid in ("base.user_root", "base.user_admin")]
+        technical_groups = [self.env.ref(xmlid).id for xmlid in ("base.group_system", "base.group_erp_manager")]
+        return [
+            ("id", "not in", protected_users),
+            ("company_id", "=", self.env.user.company_id.id),
+            ("all_group_ids", "in", [self.env.ref(STAFF).id]),
+            ("all_group_ids", "not in", technical_groups),
+        ]
+
+    @api.constrains("user_id")
+    def _check_parking_user(self):
+        users = self.user_id
+        if users:
+            allowed = self.env["res.users"].sudo().with_context(active_test=False).search_count(
+                [("id", "in", users.ids), *self._parking_user_domain()]
+            )
+            if allowed != len(users):
+                raise ValidationError(_("Chỉ liên kết được tài khoản vận hành bãi xe của công ty hiện tại."))
 
     @api.depends("employee_id.name")
     def _compute_name(self):

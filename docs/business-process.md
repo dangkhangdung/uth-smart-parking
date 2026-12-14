@@ -8,7 +8,8 @@ flowchart LR
     Staff --> Out(["Tra vé và trả xe"])
     Staff --> Ops(["Xem tình trạng bãi xe"])
     Manager["Quản trị viên bãi xe"] --> Staff
-    Manager --> Master(["Quản lý hồ sơ, nhân viên và khu vực"])
+    Staff --> Master(["Quản lý hồ sơ phương tiện và khu vực"])
+    Manager --> Accounts(["Quản lý tài khoản và hồ sơ nhân viên bãi xe"])
     Staff --> Cancel(["Hủy vé đang gửi kèm lý do"])
     Staff --> Rev(["Xem báo cáo và giao dịch"])
 ```
@@ -38,7 +39,8 @@ flowchart TD
     D --> E["Chọn tiền mặt hoặc chuyển khoản"]
     E --> F{"Xác nhận đã nhận đủ tiền?"}
     F -- Không --> D
-    F -- Có --> G["Xác minh lại trạng thái vé"]
+    F -- Có --> Confirm["Xác nhận thu tiền và trả xe trong hộp thoại"]
+    Confirm --> G["Xác minh lại trạng thái vé"]
     G --> H["Ghi thanh toán, đóng vé, trả chỗ trong cùng giao dịch"]
 ```
 
@@ -46,6 +48,8 @@ flowchart TD
 | --- | --- |
 | Phí lượt | Vé mới áp dụng 5.000 VNĐ/lượt. Vé cũ giữ số tiền đã ghi |
 | Xe chưa đăng ký | Cho tạo hồ sơ xe từ biển số và chọn hãng hoặc dòng xe nếu biết |
+| Xe đã lưu trữ | Xe vào báo cần khôi phục hồ sơ trong mục Phương tiện trước khi tiếp nhận |
+| Biển số xe máy điện | Hai cách nhập `59-MĐ1 123.45` và `59-MD1 123.45` cùng tra về biển số `59MD112345` |
 | Tình trạng vé | Đang gửi → Đã trả xe hoặc Đã hủy |
 | Hủy vé | Tài khoản có quyền vận hành chỉ được hủy vé đang gửi, cần ghi lý do, vé hủy không phát sinh khoản thu |
 | Doanh thu | Chỉ tính giao dịch bãi xe thành công và không cộng lại từ hóa đơn |
