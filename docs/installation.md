@@ -42,10 +42,11 @@ Test-Path -LiteralPath .env
 | --- | --- |
 | `POSTGRES_PASSWORD` | Odoo dùng để kết nối PostgreSQL. |
 | `PARKING_ADMIN_PASSWORD` | Mật khẩu ban đầu của tài khoản Odoo `admin`. |
-| `PARKING_DEMO_PASSWORD` | Mật khẩu của hai tài khoản mẫu và tùy chọn nạp dữ liệu trình diễn. |
+| `PARKING_SEED_DEMO` | Mặc định `0`. Đổi sang `1` để nạp dữ liệu trình diễn khi khởi tạo. |
+| `PARKING_DEMO_PASSWORD` | Mật khẩu của hai tài khoản mẫu. Bắt buộc nếu bật nạp dữ liệu trình diễn. |
 | `PARKING_PORT` | Cổng truy cập Odoo, mặc định `8069`. |
 
-Script mặc định bật dữ liệu trình diễn với 120 xe và 500 lượt gửi. Để bắt đầu với bãi trống, sửa dòng thành `PARKING_DEMO_PASSWORD=` **trước khi chạy lần đầu**. Ba khu A, B và C vẫn được tạo. GitHub cung cấp mã nguồn. Database, tài khoản cục bộ và logo đã cấu hình trong Odoo thuộc môi trường trên từng máy.
+Mặc định, lần chạy đầu tạo ba khu A, B và C với bãi trống. Để trình diễn, đặt `PARKING_SEED_DEMO=1` và giữ `PARKING_DEMO_PASSWORD` ở giá trị riêng trước khi khởi tạo một môi trường thử. Sau khi nạp, chọn nguồn **Trình diễn** trên Tổng quan hoặc báo cáo. GitHub cung cấp mã nguồn. Database, tài khoản cục bộ và logo đã cấu hình trong Odoo thuộc môi trường trên từng máy.
 
 ## 4. Chạy Odoo lần đầu
 

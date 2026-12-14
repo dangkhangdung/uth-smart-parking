@@ -1,32 +1,60 @@
 <odoo>
-<record id="action_ticket_print" model="ir.actions.report">
-<field name="name">Phiếu gửi xe</field><field name="model">parking.ticket</field>
-<field name="report_type">qweb-html</field><field name="report_name">uth_parking.ticket_print</field>
-<field name="binding_model_id" ref="model_parking_ticket"/><field name="binding_type">report</field>
-</record>
-<template id="ticket_layout" inherit_id="web.report_layout" primary="True">
-    <xpath expr="//head/title" position="after">
-        <link rel="icon" type="image/x-icon" href="/web/static/img/favicon.ico"/>
-    </xpath>
-</template>
-<template id="ticket_print">
-    <t t-call="uth_parking.ticket_layout">
-        <t t-set="title">Phiếu gửi xe · UTH Smart Parking</t>
-        <t t-foreach="docs" t-as="ticket">
-            <t t-call="web.basic_layout">
-            <div class="page">
-                <h1>UTH Smart Parking</h1><h2>Phiếu gửi xe</h2>
-                <p>Mã vé <strong t-field="ticket.name"/></p><p>Biển số <strong t-field="ticket.plate"/></p>
-                <p>Khu vực <span t-field="ticket.zone_id"/></p><p>Giờ vào <span t-field="ticket.entry_at"/></p>
-                <p>Giờ ra <span t-field="ticket.exit_at"/></p><p>Trạng thái <span t-field="ticket.state"/></p>
-                <p t-if="ticket.state == 'cancelled'">Số tiền đã thu: <strong>0 VNĐ</strong></p>
-                <t t-else="">
-                    <p>Phí gửi xe <span t-field="ticket.fee"/> VNĐ</p>
-                    <p>Phương thức <span t-field="ticket.method"/></p>
-                </t>
-            </div>
+    <record id="action_ticket_print" model="ir.actions.report">
+        <field name="name">Phiếu gửi xe</field>
+        <field name="model">parking.ticket</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">uth_parking.ticket_print</field>
+        <field name="binding_model_id" ref="model_parking_ticket"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="ticket_layout" inherit_id="web.report_layout" primary="True">
+        <xpath expr="//head/title" position="after">
+            <link rel="icon" type="image/x-icon" href="/web/static/img/favicon.ico"/>
+            <style>
+                .uth-ticket-sheet { max-width: 38rem; margin: 1rem auto; padding: 1.25rem; color: #172d42; }
+                .uth-ticket-heading { border-bottom: 2px solid #003b71; margin-bottom: 1rem; padding-bottom: .75rem; }
+                .uth-ticket-heading p { color: #003b71; margin: 0 0 .25rem; }
+                .uth-ticket-heading h1 { font-size: 1.6rem; margin: 0; }
+                .uth-ticket-sheet p { margin-bottom: .5rem; }
+                .uth-ticket-amount { border-top: 1px solid #a8bfd6; padding-top: .75rem; margin-top: 1rem; }
+                @media print {
+                    .uth-ticket-sheet { break-inside: avoid; page-break-inside: avoid; }
+                    .uth-ticket-sheet + .uth-ticket-sheet { break-before: page; page-break-before: always; }
+                }
+            </style>
+        </xpath>
+    </template>
+    <template id="ticket_print">
+        <t t-call="uth_parking.ticket_layout">
+            <t t-set="title">Phiếu gửi xe · UTH Smart Parking</t>
+            <t t-foreach="docs" t-as="ticket">
+                <div class="article page uth-ticket-sheet" t-att-data-oe-model="ticket._name" t-att-data-oe-id="ticket.id">
+                    <header class="uth-ticket-heading">
+                        <p>UTH Smart Parking</p>
+                        <h1>Phiếu gửi xe</h1>
+                    </header>
+                    <p>Mã vé: <strong t-field="ticket.name"/></p>
+                    <p>Biển số: <strong t-field="ticket.plate"/></p>
+                    <p>Khu vực: <span t-field="ticket.zone_id"/></p>
+                    <p>Giờ vào: <span t-field="ticket.entry_at" t-options="{'tz_name': 'Asia/Ho_Chi_Minh', 'format': 'HH:mm dd/MM/yyyy'}"/></p>
+                    <p>Trạng thái: <strong t-field="ticket.state"/></p>
+                    <p t-if="ticket.data_source != 'operation'">Nguồn dữ liệu: <span t-field="ticket.data_source"/></p>
+                    <t t-if="ticket.state == 'parked'">
+                        <p class="uth-ticket-amount">Phí gửi xe dự kiến: <strong t-out="'{:,}'.format(ticket.fee).replace(',', '.')"/> VNĐ</p>
+                    </t>
+                    <t t-elif="ticket.state == 'done'">
+                        <p t-if="ticket.exit_at">Giờ ra: <span t-field="ticket.exit_at" t-options="{'tz_name': 'Asia/Ho_Chi_Minh', 'format': 'HH:mm dd/MM/yyyy'}"/></p>
+                        <t t-set="payment" t-value="ticket.payment_ids[:1]"/>
+                        <t t-if="payment">
+                            <p>Phương thức: <span t-field="payment.method"/></p>
+                            <p t-if="payment.collected_by">Nhân viên thu: <span t-field="payment.collected_by"/></p>
+                            <p class="uth-ticket-amount">Số tiền đã thu: <strong t-out="'{:,}'.format(payment.amount).replace(',', '.')"/> VNĐ</p>
+                        </t>
+                        <p t-else="" class="uth-ticket-amount">Chưa tìm thấy giao dịch thanh toán.</p>
+                    </t>
+                    <p t-else="" class="uth-ticket-amount">Số tiền đã thu: <strong>0 VNĐ</strong></p>
+                </div>
             </t>
         </t>
-    </t>
-</template>
+    </template>
 </odoo>

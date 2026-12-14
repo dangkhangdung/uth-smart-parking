@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+    <t t-name="uth_parking.DataSourceOptions">
+        <option value="operation" t-att-selected="state.source === 'operation'">Vận hành</option>
+        <option value="demo" t-att-selected="state.source === 'demo'">Trình diễn</option>
+        <option value="unknown" t-att-selected="state.source === 'unknown'">Chưa xác minh</option>
+        <option value="all" t-att-selected="state.source === 'all'">Mọi nguồn (gồm trình diễn)</option>
+    </t>
     <t t-name="uth_parking.Dashboard">
         <main class="o_uth_parking">
             <header class="uth-hero">
@@ -13,6 +19,14 @@
                     <button type="button" class="btn btn-outline-secondary" t-on-click="load" t-att-disabled="state.busy"><i class="fa fa-refresh" aria-hidden="true"/> Làm mới</button>
                 </div>
             </header>
+            <div class="uth-scope-panel">
+                <label class="uth-range">Nguồn dữ liệu
+                    <select class="form-select" t-att-value="state.source" t-on-change="changeSource" t-att-disabled="state.opening">
+                        <t t-call="uth_parking.DataSourceOptions"/>
+                    </select>
+                </label>
+                <small>Sức chứa tính mọi vé đang gửi. Lượt vào gồm cả vé đã hủy.</small>
+            </div>
             <p t-if="state.busy" class="uth-feedback" role="status"><i class="fa fa-spinner fa-spin" aria-hidden="true"/> Đang tải số liệu…</p>
             <div t-if="state.error" class="alert alert-danger" role="alert">
                 <p class="mb-0" t-esc="state.error"/>
@@ -86,7 +100,7 @@
                 <section t-if="state.data.finance" class="uth-card uth-activity">
                     <div class="uth-toolbar">
                         <h2>Giao dịch gần đây</h2>
-                        <button type="button" class="btn btn-outline-primary" t-on-click="openHistory">Lịch sử thanh toán <i class="fa fa-arrow-right" aria-hidden="true"/></button>
+                        <button type="button" class="btn btn-outline-primary" t-on-click="openHistory" t-att-disabled="state.busy || state.opening">Lịch sử thanh toán <i class="fa fa-arrow-right" aria-hidden="true"/></button>
                     </div>
                     <p t-if="!state.data.recent_payments.length" class="text-muted">Chưa có khoản thu trong khoảng này.</p>
                     <div t-else="" class="table-responsive" tabindex="0" role="region" aria-label="Giao dịch gần đây">

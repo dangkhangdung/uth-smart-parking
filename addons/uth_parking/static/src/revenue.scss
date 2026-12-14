@@ -17,6 +17,16 @@
         p { color: #425b74; margin: 0; }
     }
 
+    .uth-revenue-source {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+        color: #425b74;
+        select { width: auto; min-height: 44px; }
+    }
+
     .uth-revenue-periods {
         display: flex;
         flex-wrap: wrap;

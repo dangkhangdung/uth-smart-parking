@@ -49,9 +49,16 @@
                                 <thead><tr><th scope="col">Họ và tên</th><th scope="col">Tên đăng nhập</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col">Thao tác</th></tr></thead>
                                 <tbody>
                                     <tr t-foreach="state.data.rows" t-as="account" t-key="account.id">
-                                        <th scope="row" t-esc="account.name"/><td t-esc="account.login"/>
+                                        <th scope="row" t-esc="account.name"/>
+                                        <td>
+                                            <span t-esc="account.login"/>
+                                            <small t-if="account.role === 'staff' and account.initial_roster" class="d-block text-muted">Danh sách ban đầu</small>
+                                        </td>
                                         <td t-esc="account.role === 'admin' ? 'Quản trị viên' : 'Nhân viên bảo vệ'"/>
-                                        <td><span class="uth-account-status" t-att-class="account.active ? 'is-active' : 'is-locked'" t-esc="account.active ? 'Hoạt động' : 'Đã khóa'"/></td>
+                                        <td>
+                                            <span class="uth-account-status" t-att-class="account.active ? 'is-active' : 'is-locked'" t-esc="account.active ? 'Hoạt động' : 'Đã khóa'"/>
+                                            <small t-if="account.role === 'staff'" class="d-block text-muted" t-esc="account.profile_status === 'active' ? 'Đã liên kết hồ sơ' : account.profile_status === 'archived' ? 'Hồ sơ đã lưu trữ' : 'Chưa liên kết hồ sơ'"/>
+                                        </td>
                                         <td t-esc="this.formatDate(account.created)"/>
                                         <td>
                                             <div t-if="account.manageable" class="uth-revenue-actions">

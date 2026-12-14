@@ -6,6 +6,8 @@ from odoo.exceptions import AccessDenied, AccessError, UserError, ValidationErro
 
 from .parking import ADMIN, STAFF, require_group
 
+INITIAL_GUARD_LOGINS = frozenset(f"baove{number:02}" for number in range(1, 6))
+
 
 class ParkingAccountEvent(models.Model):
     _name = "parking.account.event"
@@ -81,6 +83,13 @@ class ParkingAccount(models.AbstractModel):
         page = min(page, max(0, (total - 1) // limit))
         rows = users.search_fetch(domain, ["name", "login", "active", "create_date", "company_id"],
                                   offset=page * limit, limit=limit, order="login, id")
+        profiles = self.env["parking.operator"].sudo().with_context(active_test=False).search_fetch(
+            [("user_id", "in", rows.ids)], ["user_id", "active", "employee_id"],
+        )
+        profile_by_user = {
+            profile.user_id.id: "active" if profile.active and profile.employee_active else "archived"
+            for profile in profiles
+        }
         return {
             "total": total, "page": page, "limit": limit,
             "rows": [{
@@ -91,6 +100,8 @@ class ParkingAccount(models.AbstractModel):
                 "active": user.active,
                 "created": user.create_date,
                 "manageable": self._can_manage(user),
+                "initial_roster": user.login in INITIAL_GUARD_LOGINS,
+                "profile_status": profile_by_user.get(user.id, "unlinked"),
             } for user in rows],
         }
 

@@ -41,8 +41,11 @@ class ParkingDemo(models.Model):
             vehicle = vehicles[i % 120]
             zone = rand.choice(zones)
             actor = users[i % 2]
-            ticket = self._new_ticket(vehicle, zone, actor.id, entry, PARKING_FEE, "Dữ liệu trình diễn")
+            ticket = self._new_ticket(vehicle, zone, actor.id, entry, PARKING_FEE, "Dữ liệu trình diễn", source="demo")
             ticket._finish("cash" if i % 3 else "transfer", actor.id, entry + timedelta(minutes=rand.randint(20, 90)))
         for i in range(12):
-            self._new_ticket(vehicles[i], zones[i % 3], users[1].id, since - timedelta(minutes=5 + i * 4), PARKING_FEE, "Dữ liệu trình diễn")
+            self._new_ticket(
+                vehicles[i], zones[i % 3], users[1].id, since - timedelta(minutes=5 + i * 4),
+                PARKING_FEE, "Dữ liệu trình diễn", source="demo",
+            )
         params.set_param("uth_parking.demo_seeded", "1")

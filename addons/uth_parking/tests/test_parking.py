@@ -174,7 +174,12 @@ class TestParking(TransactionCase):
         ticket = self.tickets._find_parked(wizard.plate)
         self.checkout(ticket, "cash")
 
-        self.assertEqual(wizard.action_confirm()["params"]["message"], first["params"]["message"])
+        replay = wizard.action_confirm()["params"]
+        self.assertEqual(first["params"]["type"], "success")
+        self.assertEqual(replay["type"], "warning")
+        self.assertIn(ticket.name, replay["message"])
+        self.assertIn("đã trả xe", replay["message"])
+        self.assertIn("mở lượt nhận xe mới", replay["message"])
         self.assertEqual(self.tickets.search_count([("plate", "=", wizard.plate)]), 1)
         with self.assertRaisesRegex(UserError, ticket.name):
             self.tickets._find_parked(ticket.name)
@@ -509,3 +514,152 @@ class TestParking(TransactionCase):
         self.assertNotIn("Phí gửi xe", html)
         self.assertNotIn("Phương thức", html)
         self.assertFalse(ticket.payment_ids)
+
+
+    def test_plate_search_all_operators(self):
+        first = self.park("59-A1 123.45")
+        other = self.park("59-MĐ1 123.46")
+        self.checkout(first, "cash")
+        self.checkout(other, "transfer")
+        for left, right in (
+            (first.vehicle_id, other.vehicle_id),
+            (first, other),
+            (first.payment_ids, other.payment_ids),
+        ):
+            model = left.with_user(self.staff)
+            only_examples = [("id", "in", [left.id, right.id])]
+            variants = ("59A112345", "59-A1 123.45", "59a112345", " 59-a1 123.45 ")
+            for value in variants:
+                for operator, expected in (("=", left.id), ("!=", right.id)):
+                    with self.subTest(model=model._name, operator=operator, value=value):
+                        self.assertEqual(model.search(only_examples + [("plate", operator, value)]).ids, [expected])
+            checks = [
+                ("in", ["59-a1 123.45", False, "", "00-not-a-plate"], [left.id]),
+                ("not in", ["59-A1 123.45", False, ""], [right.id]),
+                ("in", [], []),
+                ("not in", [], [left.id, right.id]),
+                ("=", " 59-md1 123.46 ", [right.id]),
+                ("=", "59-mđ1 123.46", [right.id]),
+                ("=", False, []), ("=", "", []),
+                ("like", "a1 123.", [left.id]), ("not like", "a1 123.", [right.id]),
+                ("ilike", "mđ1 123.", [right.id]), ("not ilike", "mđ1 123.", [left.id]),
+                ("=like", "59-a_ 123.%", [left.id]), ("=ilike", "59-mđ1 123._6", [right.id]),
+            ]
+            for operator, value, ids in checks:
+                with self.subTest(model=model._name, operator=operator, value=value):
+                    self.assertEqual(set(model.search(only_examples + [("plate", operator, value)]).ids), set(ids))
+
+    def test_plate_rejects_ambiguous_or_control_characters(self):
+        for invalid in ("59A1-----12345", "59A1\n12345", "59A-123.45", "----", "59MĐ11234",
+                        "59-A1\u200b123.45", " " * 40 + "59A112345"):
+            with self.subTest(plate=invalid), self.assertRaisesRegex(ValidationError, "Biển số xe máy"):
+                self.park(invalid)
+        self.assertEqual(self.park(" 59 - a1 123.45 ").plate, "59A112345")
+        self.assertEqual(self.park("59-AA 1234").plate, "59AA1234")
+
+    def test_zone_normalization_and_capacity_limits(self):
+        zones = self.env["parking.zone"].with_user(self.staff)
+        zone, second = zones.create([
+            {"name": " Khu QA ", "code": " qa ", "capacity": "4"},
+            {"name": "Khu phụ", "code": "aux", "capacity": 1},
+        ])
+        self.assertEqual((zone.code, zone.name, zone.capacity), ("QA", "Khu QA", 4))
+        self.assertEqual(second.code, "AUX")
+        second.code = " new "
+        self.assertEqual(second.code, "NEW")
+        for values in (
+            {"code": "   "}, {"code": "\u200b"}, {"name": "\u200b  "}, {"name": " "},
+            {"capacity": 0}, {"capacity": -1}, {"capacity": "1.5"}, {"capacity": 1.5},
+            {"capacity": True}, {"capacity": 2_147_483_648}, {"capacity": "99999999999999999999"},
+        ):
+            with self.subTest(values=values):
+                with self.assertRaises(ValidationError):
+                    second.write(values)
+                with self.assertRaises(ValidationError):
+                    zones.create({"code": "INVALID", "name": "Test", "capacity": 1, **values})
+        with self.assertRaises(IntegrityError), self.env.cr.savepoint():
+            second.code = " Qa "
+        with self.assertRaises(IntegrityError), self.env.cr.savepoint():
+            zones.create([
+                {"code": " batch ", "name": "A", "capacity": 1},
+                {"code": "BATCH", "name": "B", "capacity": 1},
+            ])
+        self.assertFalse(zones.search([("code", "=", "BATCH")]))
+        second.capacity = 2_147_483_647
+        self.assertEqual(second.capacity, 2_147_483_647)
+
+    def test_gate_replay_after_cancel_or_input_change(self):
+        gate = self.env["parking.gate.in"].with_user(self.staff)
+        wizard = gate.create({"plate": "59A112345", "zone_id": self.zone.id})
+        wizard.action_confirm()
+        ticket = self.tickets._find_parked(wizard.plate)
+        replay = wizard.action_confirm()["params"]
+        self.assertEqual(replay["type"], "warning")
+        self.assertIn("đang gửi", replay["message"])
+        other_zone = self.env["parking.zone"].create({"code": "REPLAY", "name": "Khu khác", "capacity": 1})
+        wizard.zone_id = other_zone
+        with self.assertRaisesRegex(UserError, ticket.name):
+            wizard.action_confirm()
+        wizard.write({"zone_id": self.zone.id, "plate": "59A112346"})
+        with self.assertRaisesRegex(UserError, ticket.name):
+            wizard.action_confirm()
+        wizard.plate = ticket.plate
+        ticket._cancel("Nhập nhầm")
+        replay = wizard.action_confirm()["params"]
+        self.assertEqual(replay["type"], "warning")
+        self.assertIn("đã hủy", replay["message"])
+        self.assertFalse(ticket.payment_ids)
+        self.assertEqual(self.tickets.search_count([("plate", "=", "59A112345")]), 1)
+
+    def test_gate_out_replay_reports_previous_payment(self):
+        ticket = self.park()
+        wizard = self.env["parking.gate.out"].with_user(self.staff).create({"query": ticket.name})
+        wizard.action_find()
+        wizard.write({"method": "transfer", "received": True})
+        self.assertEqual(wizard.action_confirm()["params"]["type"], "success")
+        replay = wizard.action_confirm()["params"]
+        self.assertEqual(replay["type"], "warning")
+        self.assertIn("Không thu thêm tiền", replay["message"])
+        wizard.query = "59A112346"
+        with self.assertRaisesRegex(UserError, ticket.name):
+            wizard.action_confirm()
+        self.assertEqual(len(ticket.payment_ids), 1)
+        self.assertEqual(ticket.payment_ids.amount, 5000)
+
+    def test_failed_operations_rollback_new_vehicle_or_payment(self):
+        ticket = self.park()
+        self.park("59A112346")
+        with self.assertRaisesRegex(UserError, "đã đầy"):
+            self.park("59A112347")
+        self.assertFalse(self.env["parking.vehicle"].search([("plate", "=", "59A112347")]))
+        with self.assertRaises(IntegrityError):
+            ticket.sudo()._finish("cash", self.staff.id, ticket.entry_at - timedelta(minutes=1))
+        self.assertEqual(ticket.state, "parked")
+        self.assertFalse(ticket.payment_ids)
+        self.checkout(ticket, "cash")
+        self.assertEqual(ticket.payment_ids.amount, 5000)
+
+    def test_account_profile_status_and_initial_roster(self):
+        model = self.env["parking.account"].with_user(self.manager)
+        guard_id = model.create_guard("Bảo vệ kiểm thử", "baove01")["id"]
+        extra_id = model.create_guard("Bảo vệ ngoài danh sách", "uth-extra-guard")["id"]
+        profile_model = self.env["parking.operator"].sudo()
+        guard = profile_model.search([("user_id", "=", guard_id)])
+        extra = profile_model.search([("user_id", "=", extra_id)])
+        extra.active = False
+        self.assertEqual(guard.account_role, "staff")
+        self.assertEqual(model.accounts(query="baove01")["rows"][0]["profile_status"], "active")
+        self.assertTrue(model.accounts(query="baove01")["rows"][0]["initial_roster"])
+        self.assertEqual(model.accounts(query="uth-extra-guard")["rows"][0]["profile_status"], "archived")
+        self.assertFalse(model.accounts(query="uth-extra-guard")["rows"][0]["initial_roster"])
+        model.set_guard_active(guard_id, False)
+        self.assertEqual(guard.account_status, "locked")
+        extra.user_id.write({"group_ids": [Command.set([self.env.ref("base.group_user").id])]})
+        self.assertEqual(extra.account_status, "ineligible")
+        self.assertFalse(model.accounts(query="uth-extra-guard")["rows"])
+        self.assertEqual(profile_model.sudo()._ensure_guard_profile(guard.user_id), guard)
+
+    def test_fixed_fee_display_name(self):
+        fee = self.env.ref("uth_parking.fee").with_user(self.staff)
+        self.assertNotIn("parking.config", fee.display_name)
+        self.assertEqual(fee.fee, 5000)

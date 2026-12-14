@@ -1,4 +1,8 @@
 import re
+import unicodedata
+from collections.abc import Collection
+
+from psycopg2.errors import UniqueViolation
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -9,19 +13,36 @@ STATES = [("parked", "Đang gửi"), ("done", "Đã trả xe"), ("cancelled", "�
 STAFF = "uth_parking.group_parking_staff"
 ADMIN = "uth_parking.group_parking_admin"
 PARKING_FEE = 5000
+DATA_SOURCES = [("operation", "Vận hành"), ("demo", "Trình diễn"), ("unknown", "Chưa xác minh")]
 PLATE_SEPARATORS = re.compile(r"[.\-\s]+")
+PLATE_FORMAT = re.compile(
+    r"([0-9]{2}) *(?:- *)?([A-Z][0-9A-Z]|M[ĐD][1-9]) *(?:- *)?([0-9]{2,3})\.?([0-9]{2})"
+)
 
 
 def plate_key(env, value):
-    key = PLATE_SEPARATORS.sub("", (value or "").upper())
-    if not re.fullmatch(r"[0-9]{2}(?:[A-Z][0-9A-Z][0-9]{4,5}|M[ĐD][1-9][0-9]{5})", key):
+    # Horizontal spacing and separators are allowed only at the usual component boundaries.
+    match = PLATE_FORMAT.fullmatch(value.strip(" ").upper()) if isinstance(value, str) and len(value) <= 32 else None
+    if match and len(match[2]) == 3 and len(match[3]) != 3:
+        match = None
+    if not match:
         raise ValidationError(env._("Biển số xe máy không hợp lệ. Ví dụ: 59-A1 123.45 hoặc 59-MĐ1 123.45."))
-    return key.replace("Đ", "D")
+    return "".join(match.groups()).replace("Đ", "D")
+
+
+def _plate_search_key(value):
+    if not isinstance(value, str):
+        return value
+    normalized = PLATE_SEPARATORS.sub("", value.upper()).replace("Đ", "D")
+    return normalized or value
 
 
 def search_plate(_records, operator, value):
-    if operator in ("=", "!=", "like", "ilike", "=like", "=ilike", "not like", "not ilike") and isinstance(value, str):
-        value = PLATE_SEPARATORS.sub("", value.upper()).replace("Đ", "D")
+    # Odoo 19 reduces equality to in/not in before invoking the field callback.
+    if operator in ("in", "not in") and isinstance(value, Collection) and not isinstance(value, (str, bytes)):
+        value = [_plate_search_key(item) for item in value]
+    elif operator in ("=", "!=", "like", "ilike", "=like", "=ilike", "not like", "not ilike"):
+        value = _plate_search_key(value)
     return [("plate", operator, value)]
 
 
@@ -129,7 +150,37 @@ class ParkingZone(models.Model):
             zone.free_count = zone.capacity - count
             zone.usage = 100 * count / zone.capacity if zone.capacity else 0
 
+    @api.model
+    def _normalize_values(self, vals):
+        vals = dict(vals)
+        for field, message in (
+            ("code", _("Nhập mã khu vực hợp lệ.")),
+            ("name", _("Nhập tên khu vực hợp lệ.")),
+        ):
+            if field in vals:
+                value = vals[field]
+                if (not isinstance(value, str) or not value.strip()
+                        or any(unicodedata.category(char).startswith("C") for char in value)):
+                    raise ValidationError(message)
+                vals[field] = value.strip().upper() if field == "code" else value.strip()
+
+        if "capacity" in vals:
+            capacity = vals["capacity"]
+            if isinstance(capacity, str) and re.fullmatch(r"[0-9]{1,10}", capacity.strip()):
+                capacity = int(capacity)
+            if type(capacity) is not int or not 1 <= capacity <= 2_147_483_647:
+                raise ValidationError(_("Sức chứa phải là số nguyên dương không quá 2.147.483.647."))
+            vals["capacity"] = capacity
+        return vals
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        missing = [field for field in ("code", "name", "capacity") if any(field not in vals for vals in vals_list)]
+        defaults = self.default_get(missing) if missing else {}
+        return super().create([self._normalize_values({**defaults, **vals}) for vals in vals_list])
+
     def write(self, vals):
+        vals = self._normalize_values(vals)
         if {"capacity", "active"} & vals.keys():
             self.check_access("write")
             for zone in self.sorted("id"):
@@ -148,6 +199,10 @@ class ParkingConfig(models.Model):
 
     fee = fields.Integer(required=True, default=PARKING_FEE, string="Phí mỗi lượt (VNĐ)")
     _positive_fee = models.Constraint("CHECK(fee > 0)", "Phí gửi xe phải lớn hơn 0.")
+
+    def _compute_display_name(self):
+        for config in self:
+            config.display_name = _("Phí gửi xe máy")
 
     @api.constrains("fee")
     def _check_fixed_fee(self):
@@ -168,7 +223,11 @@ class ParkingOperator(models.Model):
     login = fields.Char(related="user_id.login", string="Tên đăng nhập")
     account_status = fields.Selection([
         ("active", "Hoạt động"), ("locked", "Đã khóa"), ("unlinked", "Chưa liên kết"),
+        ("ineligible", "Ngoài nhóm vận hành"),
     ], compute="_compute_account_status", compute_sudo=True, string="Đăng nhập")
+    account_role = fields.Selection([("staff", "Bảo vệ"), ("admin", "Quản trị bãi xe")],
+                                    compute="_compute_account_status", compute_sudo=True, string="Vai trò đăng nhập")
+    employee_active = fields.Boolean(related="employee_id.active", string="Hồ sơ nhân sự đang dùng")
     active = fields.Boolean(default=True, string="Hồ sơ đang dùng")
     _unique_employee = models.Constraint("UNIQUE(employee_id)", "Nhân viên đã có trong danh sách bãi xe.")
     _unique_user = models.Constraint("UNIQUE(user_id)", "Tài khoản đã liên kết với nhân viên bãi xe.")
@@ -199,14 +258,24 @@ class ParkingOperator(models.Model):
         for operator in self:
             operator.name = operator.employee_id.sudo().name
 
-    @api.depends("user_id", "user_id.active")
+    @api.depends("user_id", "user_id.active", "user_id.all_group_ids", "user_id.company_id", "employee_id.company_id")
     def _compute_account_status(self):
+        staff = self.env.ref(STAFF)
+        manager = self.env.ref(ADMIN)
+        technical = self.env.ref("base.group_system") | self.env.ref("base.group_erp_manager")
         for operator in self:
             user = operator.user_id
+            role = False
             if not user:
-                operator.account_status = "unlinked"
+                status = "unlinked"
+            elif (staff not in user.all_group_ids or user.all_group_ids & technical
+                  or user.company_id != operator.employee_id.company_id):
+                status = "ineligible"
             else:
-                operator.account_status = "active" if user.active else "locked"
+                status = "active" if user.active else "locked"
+                role = "admin" if manager in user.all_group_ids else "staff"
+            operator.account_status = status
+            operator.account_role = role
 
     @api.model
     def _ensure_guard_profile(self, user):
@@ -239,6 +308,7 @@ class ParkingOperator(models.Model):
             else:
                 vals["employee_id"] = self.env["hr.employee"].sudo().create({
                     "name": self._validated_name(vals.pop("name", None)),
+                    "company_id": self.env.company.id,
                 }).id
             records.append(vals)
         return super().create(records)
@@ -269,6 +339,8 @@ class ParkingTicket(models.Model):
     method = fields.Selection(METHODS, string="Thanh toán")
     state = fields.Selection(STATES, required=True, default="parked", index=True, string="Trạng thái")
     note = fields.Text(string="Ghi chú")
+    data_source = fields.Selection(DATA_SOURCES, required=True, default="unknown", readonly=True, copy=False,
+                                   string="Nguồn dữ liệu")
     cancel_reason = fields.Text(string="Lý do hủy")
     cancelled_by = fields.Many2one("res.users", ondelete="restrict", string="Người hủy")
     cancelled_at = fields.Datetime(string="Thời điểm hủy")
@@ -304,37 +376,49 @@ class ParkingTicket(models.Model):
         vehicle = self.env["parking.vehicle"].sudo().with_context(active_test=False).search([("plate", "=", plate)], limit=1)
         if not vehicle and not allow_create:
             raise UserError(_("Chưa có biển số này. Chọn tạo nhanh xe máy để tiếp tục."))
-        if not vehicle:
-            vehicle = self.env["parking.vehicle"].sudo().create({
-                "plate": plate, "brand": brand or False, "model_name": model_name or False,
-            })
-        serialize(vehicle)
-        if not vehicle.active:
-            raise UserError(_("Xe đã lưu trữ. Hãy yêu cầu quản trị viên khôi phục hồ sơ xe."))
         tickets = self.sudo()
-        active = tickets.search([("vehicle_id", "=", vehicle.id), ("state", "=", "parked")], limit=1)
-        if active:
-            raise UserError(_("Xe này đã có vé đang gửi %s tại %s.", active.name, active.zone_id.name))
+        if vehicle:
+            serialize(vehicle)
+            if not vehicle.active:
+                raise UserError(_("Xe đã lưu trữ. Hãy yêu cầu quản trị viên khôi phục hồ sơ xe."))
+            active = tickets.search([("vehicle_id", "=", vehicle.id), ("state", "=", "parked")], limit=1)
+            if active:
+                raise UserError(_("Xe này đã có vé đang gửi %s tại %s.", active.name, active.zone_id.name))
         if tickets.search_count([("zone_id", "=", zone.id), ("state", "=", "parked")]) >= zone.capacity:
             raise UserError(_("Khu vực đã đầy. Hãy chọn khu vực khác."))
-        return tickets._new_ticket(vehicle, zone, self.env.uid, fields.Datetime.now(), PARKING_FEE, note)
+        with self.env.cr.savepoint():
+            if not vehicle:
+                try:
+                    vehicle = self.env["parking.vehicle"].sudo().create({
+                        "plate": plate, "brand": brand or False, "model_name": model_name or False,
+                    })
+                except UniqueViolation as error:
+                    if error.diag.constraint_name != "parking_vehicle_unique_plate":
+                        raise
+                    raise UserError(_("Biển số vừa được nhân viên khác xử lý. Hãy kiểm tra lại vé đang gửi trước khi thử lại.")) from error
+            return tickets._new_ticket(vehicle, zone, self.env.uid, fields.Datetime.now(), PARKING_FEE, note)
 
     @api.model
-    def _new_ticket(self, vehicle, zone, user_id, entry, fee, note=None):
+    def _new_ticket(self, vehicle, zone, user_id, entry, fee, note=None, *, source="operation"):
         return self.create({
             "name": self.env["ir.sequence"].next_by_code("parking.ticket"),
             "vehicle_id": vehicle.id, "plate": vehicle.plate,
             "zone_id": zone.id, "entry_at": entry, "entry_by": user_id, "fee": fee, "note": note,
+            "data_source": source,
         })
+
+    @api.model
+    def _lookup_key(self, query):
+        code = query.strip(" ").upper() if isinstance(query, str) and len(query) <= 32 else ""
+        if re.fullmatch(r"UTH-[0-9]+", code):
+            return "name", code
+        return "plate", plate_key(self.env, query)
 
     @api.model
     def _find_parked(self, query):
         require_group(self.env)
-        query = (query or "").strip().upper()
-        if re.fullmatch(r"UTH-[0-9]+", query):
-            domain = [("name", "=", query)]
-        else:
-            domain = [("plate", "=", plate_key(self.env, query))]
+        field, key = self._lookup_key(query)
+        domain = [(field, "=", key)]
         ticket = self.search([("state", "=", "parked")] + domain, limit=1)
         if not ticket:
             paid = self.search([("state", "=", "done")] + domain, limit=1, order="exit_at desc, id desc")
@@ -357,13 +441,14 @@ class ParkingTicket(models.Model):
 
     def _finish(self, method, user_id, paid_at):
         self.ensure_one()
-        self.env["parking.payment"].create({
-            "name": self.env["ir.sequence"].next_by_code("parking.payment"),
-            "ticket_id": self.id, "amount": self.fee, "method": method,
-            "paid_at": paid_at, "collected_by": user_id,
-        })
-        self.write({"state": "done", "method": method, "exit_at": paid_at, "exit_by": user_id})
-        self.flush_recordset(["state"])
+        with self.env.cr.savepoint():
+            self.env["parking.payment"].create({
+                "name": self.env["ir.sequence"].next_by_code("parking.payment"),
+                "ticket_id": self.id, "amount": self.fee, "method": method,
+                "paid_at": paid_at, "collected_by": user_id,
+            })
+            self.write({"state": "done", "method": method, "exit_at": paid_at, "exit_by": user_id})
+            self.flush_recordset(["state"])
 
     def _cancel(self, reason):
         self.ensure_one()
@@ -388,6 +473,7 @@ class ParkingPayment(models.Model):
     ticket_id = fields.Many2one("parking.ticket", required=True, ondelete="restrict", index=True, string="Vé")
     plate = fields.Char(related="ticket_id.plate", store=True, index=True, search=search_plate, string="Biển số")
     zone_id = fields.Many2one(related="ticket_id.zone_id", store=True, index=True, string="Khu vực")
+    data_source = fields.Selection(related="ticket_id.data_source", store=True, string="Nguồn dữ liệu")
     amount = fields.Integer(required=True, string="Số tiền (VNĐ)")
     method = fields.Selection(METHODS, required=True, string="Phương thức")
     paid_at = fields.Datetime(required=True, index=True, string="Ngày thanh toán")

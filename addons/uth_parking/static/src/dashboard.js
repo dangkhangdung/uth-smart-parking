@@ -13,23 +13,39 @@ class ParkingDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ days: 30, revenueRange: "week", busy: false, error: "", data: null });
+        this.loadSequence = 0;
+        this.state = useState({
+            days: 30, source: "operation", revenueRange: "week", busy: false, opening: false, error: "", data: null,
+        });
         onMounted(() => this.load());
     }
 
     async load() {
-        if (this.state.busy) {
-            return;
-        }
+        const request = ++this.loadSequence;
         this.state.busy = true;
         this.state.error = "";
         try {
-            this.state.data = await this.orm.call("parking.ticket", "dashboard_data", [this.state.days]);
+            const data = await this.orm.call(
+                "parking.ticket", "dashboard_data", [this.state.days, this.state.source]
+            );
+            if (request === this.loadSequence) {
+                this.state.data = data;
+            }
         } catch (error) {
-            this.state.error = error.data?.message || "Chưa tải được số liệu. Vui lòng thử lại.";
+            if (request === this.loadSequence) {
+                this.state.error = error.data?.message || "Chưa tải được số liệu. Vui lòng thử lại.";
+            }
         } finally {
-            this.state.busy = false;
+            if (request === this.loadSequence) {
+                this.state.busy = false;
+            }
         }
+    }
+
+    changeSource(event) {
+        this.state.source = event.target.value;
+        this.state.data = null;
+        return this.load();
     }
 
     changeRange(event) {
@@ -40,12 +56,15 @@ class ParkingDashboard extends Component {
     get metrics() {
         const x = this.state.data;
         const metrics = [
-            ["Xe đang gửi", number.format(x.occupied), "fa-motorcycle"],
+            ["Xe đang gửi", number.format(x.occupied_in_scope), "fa-motorcycle"],
             ["Xe vào hôm nay", number.format(x.today_in), "fa-sign-in"],
             ["Xe ra hôm nay", number.format(x.today_out), "fa-sign-out"],
         ];
         if (x.finance) {
-            metrics.push(["Doanh thu hôm nay", this.formatValue(x.revenue_today, true), "fa-money"]);
+            metrics.push(
+                ["Doanh thu hôm nay", this.formatValue(x.revenue_today, true), "fa-money"],
+                ["Doanh thu tháng này", this.formatValue(x.revenue_month, true), "fa-calendar"],
+            );
         }
         return metrics;
     }
@@ -54,12 +73,10 @@ class ParkingDashboard extends Component {
         const x = this.state.data;
         const metrics = [
             ["Sức chứa đang hoạt động", number.format(x.capacity)],
+            ["Xe chiếm chỗ (mọi nguồn)", number.format(x.occupied)],
             ["Chỗ còn trống", number.format(x.free)],
             ["Tỷ lệ sử dụng", number.format(x.usage) + "%"],
         ];
-        if (x.finance) {
-            metrics.push(["Doanh thu tháng này", this.formatValue(x.revenue_month, true)]);
-        }
         return metrics;
     }
 
@@ -97,8 +114,22 @@ class ParkingDashboard extends Component {
         return { cash: "Tiền mặt", transfer: "Chuyển khoản" }[method];
     }
 
-    openHistory() {
-        return this.action.doAction("uth_parking.action_payment");
+    async openHistory() {
+        if (this.state.opening) {
+            return;
+        }
+        this.state.opening = true;
+        this.state.error = "";
+        try {
+            const action = await this.orm.call(
+                "parking.payment", "open_revenue_details", ["all", false, this.state.source]
+            );
+            await this.action.doAction(action);
+        } catch (error) {
+            this.state.error = error.data?.message || "Chưa mở được lịch sử thanh toán.";
+        } finally {
+            this.state.opening = false;
+        }
     }
 
     openGate(key) {

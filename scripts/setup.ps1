@@ -16,6 +16,7 @@ try {
         'POSTGRES_USER=odoo'
         ('POSTGRES_PASSWORD=' + (New-Password))
         ('PARKING_ADMIN_PASSWORD=' + (New-Password))
+        'PARKING_SEED_DEMO=0'
         ('PARKING_DEMO_PASSWORD=' + (New-Password))
         'PARKING_PORT=8069'
     ) | Set-Content -LiteralPath $target -Encoding ascii

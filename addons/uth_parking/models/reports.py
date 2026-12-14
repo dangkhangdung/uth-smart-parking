@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, models
 from odoo.exceptions import ValidationError
 
-from .dashboard import LOCAL, bounds
+from .dashboard import LOCAL, bounds, source_domain
 from .parking import STATES, require_group
 
 
@@ -31,14 +31,21 @@ def report_period(env, date_field, period):
     return bounds(date_field, start, stop), label, "day"
 
 
+def report_action(env, action_name, domain, source_label, period_label):
+    action = env.ref(action_name)._get_action_dict()
+    name = f"{action['name']} · {source_label} · {period_label}"
+    return {**action, "name": name, "display_name": name, "domain": domain, "context": {"tz": LOCAL.key}}
+
+
 class ParkingRevenue(models.Model):
     _inherit = "parking.payment"
 
     @api.model
-    def revenue_summary(self, period="month"):
+    def revenue_summary(self, period="month", source="operation"):
         require_group(self.env)
+        scope, source_label = source_domain(self.env, source)
         domain, label, interval = report_period(self.env, "paid_at", period)
-        domain += [("state", "=", "success")]
+        domain += scope + [("state", "=", "success")]
         groups = self.with_context(tz=LOCAL.key)._read_group(
             domain, [f"paid_at:{interval}", "method"], ["amount:sum", "__count"]
         )
@@ -53,30 +60,32 @@ class ParkingRevenue(models.Model):
                 result["count"] += count
         return {
             "label": label,
+            "source_label": source_label,
             "interval": interval,
             "totals": totals,
             "rows": [rows[key] for key in sorted(rows, reverse=True)],
         }
 
     @api.model
-    def open_revenue_details(self, period, advanced=False):
+    def open_revenue_details(self, period, advanced=False, source="operation"):
         require_group(self.env)
-        domain, _label, _interval = report_period(self.env, "paid_at", period)
-        domain += [("state", "=", "success")]
+        scope, source_label = source_domain(self.env, source)
+        domain, period_label, _interval = report_period(self.env, "paid_at", period)
+        domain += scope + [("state", "=", "success")]
         action_name = "uth_parking.action_payment_report" if advanced else "uth_parking.action_payment"
-        action = self.env.ref(action_name)._get_action_dict()
-        return {**action, "domain": domain, "context": {"tz": LOCAL.key}}
+        return report_action(self.env, action_name, domain, source_label, period_label)
 
 
 class ParkingVisits(models.Model):
     _inherit = "parking.ticket"
 
     @api.model
-    def visits_summary(self, period="month"):
+    def visits_summary(self, period="month", source="operation"):
         require_group(self.env)
+        scope, source_label = source_domain(self.env, source)
         domain, label, interval = report_period(self.env, "entry_at", period)
         groups = self.with_context(tz=LOCAL.key)._read_group(
-            domain, [f"entry_at:{interval}", "state"], ["__count"]
+            domain + scope, [f"entry_at:{interval}", "state"], ["__count"]
         )
         empty_counts = {"total": 0, **{state: 0 for state, _label in STATES}}
         totals = empty_counts.copy()
@@ -89,15 +98,16 @@ class ParkingVisits(models.Model):
                 result["total"] += count
         return {
             "label": label,
+            "source_label": source_label,
             "interval": interval,
             "totals": totals,
             "rows": [rows[key] for key in sorted(rows, reverse=True)],
         }
 
     @api.model
-    def open_visits_details(self, period, advanced=False):
+    def open_visits_details(self, period, advanced=False, source="operation"):
         require_group(self.env)
-        domain, _label, _interval = report_period(self.env, "entry_at", period)
+        scope, source_label = source_domain(self.env, source)
+        domain, period_label, _interval = report_period(self.env, "entry_at", period)
         action_name = "uth_parking.action_ticket_report" if advanced else "uth_parking.action_ticket"
-        action = self.env.ref(action_name)._get_action_dict()
-        return {**action, "domain": domain, "context": {"tz": LOCAL.key}}
+        return report_action(self.env, action_name, domain + scope, source_label, period_label)

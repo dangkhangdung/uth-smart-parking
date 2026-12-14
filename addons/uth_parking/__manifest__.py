@@ -2,7 +2,7 @@
     "name": "UTH Smart Parking",
     "author": "UTH Smart Parking contributors",
     "summary": "Quản lý gửi xe máy trong khuôn viên trường",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "category": "Operations",
     "license": "LGPL-3",
     "depends": ["web", "contacts", "hr", "account", "spreadsheet_dashboard", "mail_bot"],

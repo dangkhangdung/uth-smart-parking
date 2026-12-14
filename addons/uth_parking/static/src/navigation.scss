@@ -163,3 +163,61 @@
         }
     }
 }
+.o_uth_gate_work {
+    .uth-zone-availability {
+        margin-top: 6px;
+        color: #245b4d;
+        font-size: .875rem;
+
+        .uth-zone-full { color: #874905; }
+        .o_field_widget { margin: 0; }
+    }
+
+    .uth-ticket-plate {
+        color: #003b71;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .uth-checkout-actions {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    @media (max-width: 580px) {
+        .uth-checkout-actions { justify-content: start; }
+    }
+}
+
+.o_uth_fee_view .o_control_panel .o_cp_pager {
+    display: none;
+}
+
+.o_uth_fee_view .uth-fee-card {
+    padding: clamp(12px, 3vw, 24px);
+    color: #294661;
+
+    h1 { color: #003b71; font-size: 1.25rem; }
+    p { margin-bottom: 0; }
+    .uth-fee-amount {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+        color: #003b71;
+        font-size: 1.65rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+
+        .o_field_widget { margin: 0; }
+        > span { font-size: 1rem; font-weight: 500; }
+    }
+}
+
+@media (max-width: 580px) {
+    .o_uth_payment_list .o_list_table :is(th[data-name="name"], td[name="name"]) {
+        min-width: 118px;
+    }
+}

@@ -24,7 +24,8 @@ Xem [hướng dẫn sử dụng](docs/user-guide.md) để thử xe vào, xe ra 
 - Tra vé theo biển số hoặc mã vé, xác nhận đã thu tiền mặt hay chuyển khoản, hoàn tất vé và trả lại chỗ trong cùng giao dịch.
 - Quản lý xe máy theo biển số, hãng, dòng xe và màu. Quản lý khu vực và nhân viên liên kết Employees. Tài khoản vận hành có thể xem mức phí và hủy vé đang gửi kèm lý do.
 - Dashboard OWL, báo cáo doanh thu và lượt gửi bằng Pivot/Graph/List, phiếu gửi xe QWeb in từ trình duyệt.
-- Khi bật chế độ trình diễn, hệ thống nạp 120 xe, 500 lượt gửi và hai tài khoản mẫu vào ba khu A, B và C.
+- Để nạp 120 xe, 500 lượt gửi và hai tài khoản mẫu, đặt `PARKING_SEED_DEMO=1` trước khi khởi tạo môi trường trình diễn.
+- Tổng quan, báo cáo và lịch sử giao dịch mặc định hiện nguồn **Vận hành**. Có thể xem riêng dữ liệu **Trình diễn**, **Chưa xác minh** hoặc **Mọi nguồn**. Sức chứa và số chỗ trống luôn tính tất cả vé đang gửi để khớp luồng Xe vào.
 
 ## Tài liệu và cấu trúc
 

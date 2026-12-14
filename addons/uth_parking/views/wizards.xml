@@ -14,11 +14,15 @@
                     <div class="uth-gate-grid">
                         <div class="uth-gate-field">
                             <label for="plate" class="uth-required"/>
-                            <field name="plate" placeholder="59-A1 123.45 hoặc 59-MĐ1 123.45"/>
+                            <field name="plate" default_focus="1" placeholder="59-A1 123.45 hoặc 59-MĐ1 123.45"/>
                         </div>
                         <div class="uth-gate-field">
                             <label for="zone_id" class="uth-required"/>
                             <field name="zone_id" placeholder="Chọn khu giữ xe" options="{'no_create': True, 'no_open': True}"/>
+                            <div class="uth-zone-availability" role="status" invisible="not zone_id">
+                                <span invisible="zone_free_count &lt;= 0">Còn <field name="zone_free_count" readonly="1"/> chỗ</span>
+                                <span class="uth-zone-full" invisible="zone_free_count &gt; 0">Khu này đã đầy. Hãy chọn khu vực khác.</span>
+                            </div>
                         </div>
                         <div class="alert alert-warning uth-gate-span" role="status" invisible="not vehicle_id or existing_vehicle_active">
                             Xe đã lưu trữ. Hãy khôi phục hồ sơ trong mục Phương tiện trước khi nhận xe.
@@ -67,7 +71,7 @@
         <field name="name">Trả xe</field>
         <field name="model">parking.gate.out</field>
         <field name="arch" type="xml">
-            <form class="o_uth_gate o_uth_gate_work o_uth_gate_out">
+            <form class="o_uth_gate o_uth_gate_work o_uth_gate_out" js_class="uth_parking_gate_out">
                 <sheet>
                     <div class="uth-gate-header">
                         <i class="fa fa-sign-out" title="Xe ra" aria-hidden="true"/>
@@ -76,7 +80,7 @@
                     <div class="uth-gate-lookup">
                         <div class="uth-gate-field">
                             <label for="query" class="uth-required"/>
-                            <field name="query" placeholder="UTH-000001 hoặc biển số"/>
+                            <field name="query" default_focus="1" placeholder="UTH-000001 hoặc biển số"/>
                         </div>
                         <div class="uth-gate-actions">
                             <button name="action_find" type="object" string="Tra cứu vé" class="btn-primary"/>
@@ -87,7 +91,7 @@
                             <h2>Thông tin vé</h2>
                             <dl class="uth-ticket-summary">
                                 <dt>Mã vé</dt><dd><field name="ticket_id" options="{'no_open': True}"/></dd>
-                                <dt>Biển số</dt><dd><field name="plate"/></dd>
+                                <dt>Biển số</dt><dd class="uth-ticket-plate"><field name="plate"/></dd>
                                 <dt>Khu vực</dt><dd><field name="zone_id" options="{'no_open': True}"/></dd>
                                 <dt>Giờ vào</dt><dd><field name="entry_at"/></dd>
                                 <dt>Đã gửi (phút)</dt><dd><field name="stay_minutes"/></dd>
@@ -106,13 +110,13 @@
                             </div>
                         </section>
                     </div>
-                    <div invisible="not ticket_id" class="uth-gate-actions">
+                    <div invisible="not ticket_id" class="uth-gate-actions uth-checkout-actions">
                         <p class="text-muted mb-0" role="status" invisible="method and received">
                             Chọn phương thức thanh toán và đánh dấu đã nhận đủ tiền để tiếp tục.
                         </p>
                         <button name="action_confirm" type="object" string="Xác nhận thu tiền và trả xe"
                                 class="btn-primary" invisible="not method or not received"
-                                confirm="Xác nhận đã nhận đủ tiền cho vé này?"/>
+                                confirm="Xác nhận đã nhận đủ tiền cho vé này?" confirm-label="Xác nhận thu tiền"/>
                     </div>
                 </sheet>
             </form>

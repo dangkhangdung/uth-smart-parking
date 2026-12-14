@@ -15,6 +15,8 @@ class ParkingReport extends Component {
         this.action = useService("action");
         this.report = this.constructor.report;
         this.periodKey = `uth_parking.${this.report.id}_period`;
+        this.sourceKey = `uth_parking.${this.report.id}_source`;
+        this.loadSequence = 0;
         this.periods = [
             ["today", "Hôm nay"],
             ["week", "7 ngày qua"],
@@ -23,44 +25,64 @@ class ParkingReport extends Component {
             ["all", "Tất cả"],
         ];
         const rememberedPeriod = browser.sessionStorage.getItem(this.periodKey);
+        const rememberedSource = browser.sessionStorage.getItem(this.sourceKey);
         this.state = useState({
             period: this.periods.some(([id]) => id === rememberedPeriod) ? rememberedPeriod : "month",
+            source: ["operation", "demo", "unknown", "all"].includes(rememberedSource) ? rememberedSource : "operation",
             data: null,
             busy: false,
+            opening: false,
             error: "",
         });
-        onMounted(() => this.load(this.state.period));
+        onMounted(() => this.load());
     }
 
-    async load(period) {
-        if (period !== this.state.period) {
+    async load(period = this.state.period, source = this.state.source) {
+        const request = ++this.loadSequence;
+        if (period !== this.state.period || source !== this.state.source) {
             this.state.period = period;
+            this.state.source = source;
             this.state.data = null;
         }
         this.state.busy = true;
         this.state.error = "";
         try {
-            this.state.data = await this.orm.call(this.report.model, this.report.summary, [period]);
-            browser.sessionStorage.setItem(this.periodKey, period);
+            const data = await this.orm.call(this.report.model, this.report.summary, [period, source]);
+            if (request === this.loadSequence) {
+                this.state.data = data;
+                browser.sessionStorage.setItem(this.periodKey, period);
+                browser.sessionStorage.setItem(this.sourceKey, source);
+            }
         } catch (error) {
-            this.state.error = error.data?.message || "Chưa tải được báo cáo. Vui lòng thử lại.";
+            if (request === this.loadSequence) {
+                this.state.error = error.data?.message || "Chưa tải được báo cáo. Vui lòng thử lại.";
+            }
         } finally {
-            this.state.busy = false;
+            if (request === this.loadSequence) {
+                this.state.busy = false;
+            }
         }
     }
 
+    changeSource(event) {
+        return this.load(this.state.period, event.target.value);
+    }
+
     async openDetails(advanced) {
-        this.state.busy = true;
+        if (this.state.busy || this.state.opening) {
+            return;
+        }
+        this.state.opening = true;
         this.state.error = "";
         try {
             const action = await this.orm.call(
-                this.report.model, this.report.details, [this.state.period, advanced]
+                this.report.model, this.report.details, [this.state.period, advanced, this.state.source]
             );
             await this.action.doAction(action);
         } catch (error) {
             this.state.error = error.data?.message || "Chưa mở được bảng chi tiết.";
         } finally {
-            this.state.busy = false;
+            this.state.opening = false;
         }
     }
 
@@ -72,6 +94,7 @@ class ParkingReport extends Component {
 class ParkingRevenue extends ParkingReport {
     static report = {
         id: "revenue",
+        monetary: true,
         model: "parking.payment",
         summary: "revenue_summary",
         details: "open_revenue_details",
