@@ -15,6 +15,8 @@ def report_period(env, date_field, period):
     ranges = {
         "today": (today, tomorrow),
         "week": (today - timedelta(days=6), tomorrow),
+        "recent_30": (today - timedelta(days=29), tomorrow),
+        "recent_90": (today - timedelta(days=89), tomorrow),
         "month": (month, tomorrow),
         "previous_month": (month - relativedelta(months=1), month),
     }

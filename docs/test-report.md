@@ -37,17 +37,28 @@ Ba mốc tích lũy chạy trên cùng database thử. Script đối chiếu mã
 - **Ảnh đối chiếu điều hướng.** [Dashboard cũ](../screenshots/navigation-qa/tong-quan-truoc-1366.png) · [Dashboard có sidebar](../screenshots/navigation-qa/tong-quan-sau-1366.png) · [Sidebar mobile](../screenshots/navigation-qa/menu-uth-sau-390.png) · [Xe vào mobile](../screenshots/navigation-qa/xe-vao-sau-390.png). Đây là ảnh của đợt giao diện trước.
 - **Phạm vi chạy lại.** Chrome mở Tổng quan, Xe vào, Xe ra, khu vực, vé, phương tiện, lịch sử giao dịch, doanh thu, lượt gửi, đổi mật khẩu, quản lý tài khoản và nhân viên tại 1920×1080, 1366×768, 1024×768 và 390×844. Đợt này đăng nhập bằng `admin` và `parking.staff`. Việc tạo năm tài khoản bảo vệ là phép thử riêng.
 
+## Kiểm định ngày 15/12/2026
+
+Kiểm thử trên Odoo Community 19 và PostgreSQL 16 trong các môi trường QA riêng. Bộ ORM đạt 42/42 bài. Playwright đạt 20/20 nhóm luồng và 10/10 tổ hợp vai trò–độ phân giải. Script đồng thời đạt 10/10 tình huống. Bài 1.000 lượt vào, 700 lượt ra xác nhận còn 300 xe và doanh thu 3.500.000 VNĐ.
+
+- **Báo cáo.** Lịch sử thanh toán giữ nguồn và kỳ 7, 30 hoặc 90 ngày khi mở từ Dashboard. Bộ lọc doanh thu được lưu riêng theo tài khoản. Chrome đối chiếu hai bản Excel theo kỳ và nguồn, gồm tiêu đề cột, nhóm tháng, số dòng, tiền mặt, chuyển khoản và tổng cộng.
+- **Cài đặt và nâng cấp.** Compose khởi động thành công trên database mới với dữ liệu trình diễn được bật chủ động. Bản sao lịch sử nâng cấp giữ nguyên 502 vé và 490 khoản thu. Phép thử khôi phục đọc được tệp đính kèm từ filestore sau khi cập nhật module.
+- **Phạm vi.** Máy in vật lý và tải HTTP theo lưu lượng thực tế chưa được kiểm thử. Bản Docker vận hành trên cổng 8069 được đối chiếu ở chế độ chỉ đọc.
+
 ## Tái hiện kiểm thử từ bản clone
 
-Hoàn thành bước tạo `.env` trong [hướng dẫn cài đặt](installation.md). Dùng Compose project riêng và giữ `PARKING_DEMO_PASSWORD` có giá trị để thử tài khoản mẫu. Cổng `8071` là địa chỉ mặc định của script đồng thời.
+Hoàn thành bước tạo `.env` trong [hướng dẫn cài đặt](installation.md). Dùng Compose project QA mới, cổng localhost riêng và mật khẩu demo dành riêng cho QA. Bật `PARKING_SEED_DEMO=1` để khởi tạo tài khoản mẫu. Script đồng thời kiểm tra cổng do Docker công bố trước khi tạo giao dịch thử.
 
 ```powershell
 $env:PARKING_PORT = '8071'
+$env:PARKING_SEED_DEMO = '1'
+$env:PARKING_QA_COMPOSE_PROJECT = 'uth-parking-qa'
+$env:PARKING_QA_URL = 'http://127.0.0.1:8071'
 docker compose -p uth-parking-qa up -d
 docker compose -p uth-parking-qa ps -a
 ```
 
-Khi `odoo` báo `healthy`, mở `http://localhost:8071/web/login` và làm theo [bài thử một lượt gửi xe](user-guide.md#thử-một-lượt-gửi-xe). Với Python 3, chạy `python -X utf8 scripts/concurrency_qa.py` từ thư mục gốc. Script tạo dữ liệu thử, nên kiểm tra đúng Compose project và cổng QA trước khi chạy.
+Khi `odoo` báo `healthy`, mở `http://localhost:8071/web/login` và làm theo [bài thử một lượt gửi xe](user-guide.md#thử-một-lượt-gửi-xe). Chạy `python -X utf8 scripts/concurrency_qa.py` từ thư mục gốc để kiểm thử 10 tình huống đồng thời và gửi lại yêu cầu. Dữ liệu thử được giữ lại để đối chiếu kết quả.
 
 Bộ ORM và bài số lượng lớn dùng database riêng `uth_parking_v2_batch`. Hai bảng vé và thanh toán của database này cần trống trước khi chạy batch. Nếu database thử đã cài addon, dùng `-u uth_parking` thay cho `-i uth_parking` khi muốn chạy lại bộ ORM.
 
@@ -55,7 +66,7 @@ Bộ ORM và bài số lượng lớn dùng database riêng `uth_parking_v2_batc
 docker compose -p uth-parking-qa run --rm --no-deps odoo odoo -d uth_parking_v2_batch '--db-filter=^uth_parking_v2_batch$' -i uth_parking --without-demo=True --test-enable --test-tags /uth_parking --stop-after-init --http-port=8080
 Get-Content -LiteralPath scripts/qa_volume_v2.py | docker compose -p uth-parking-qa run --rm --no-deps -T odoo odoo shell -d uth_parking_v2_batch '--db-filter=^uth_parking_v2_batch$' --no-http
 docker compose -p uth-parking-qa stop
-Remove-Item Env:PARKING_PORT
+Remove-Item Env:PARKING_PORT, Env:PARKING_SEED_DEMO, Env:PARKING_QA_COMPOSE_PROJECT, Env:PARKING_QA_URL
 ```
 
 ## Báo cáo theo từng đợt

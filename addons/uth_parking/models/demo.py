@@ -2,8 +2,9 @@ from datetime import timedelta
 from random import Random
 
 from odoo import Command, api, fields, models
+from odoo.exceptions import UserError
 
-from .parking import PARKING_FEE
+from .parking import PARKING_FEE, serialize
 
 
 class ParkingDemo(models.Model):
@@ -14,6 +15,17 @@ class ParkingDemo(models.Model):
         params = self.env["ir.config_parameter"].sudo()
         if params.get_param("uth_parking.demo_seeded"):
             return
+        zones = [self.env.ref("uth_parking.zone_" + label, raise_if_not_found=False) for label in "abc"]
+        if not all(zone and zone.exists() for zone in zones):
+            raise UserError(self.env._("Thiếu khu vực A, B hoặc C cần cho dữ liệu trình diễn."))
+        open_per_zone = 4
+        for zone in sorted(zones, key=lambda zone: zone.id):
+            serialize(zone)
+            if not zone.active or zone.free_count < open_per_zone:
+                raise UserError(self.env._(
+                    "Khu vực %s phải hoạt động và còn ít nhất %s chỗ trống để tạo dữ liệu trình diễn.",
+                    zone.display_name, open_per_zone,
+                ))
         rand = Random(1945)
         since = fields.Datetime.now()
         vehicles = self.env["parking.vehicle"].create([
@@ -34,7 +46,6 @@ class ParkingDemo(models.Model):
             {"employee_id": emp.id, "user_id": users[i].id if i < 2 else False}
             for i, emp in enumerate(employees)
         ])
-        zones = [self.env.ref("uth_parking.zone_" + label) for label in "abc"]
         # Stable distribution. Offsets end before the next ticket for the same motorbike.
         for i in range(488):
             entry = since - timedelta(hours=694 - i * 1.4)
@@ -43,9 +54,9 @@ class ParkingDemo(models.Model):
             actor = users[i % 2]
             ticket = self._new_ticket(vehicle, zone, actor.id, entry, PARKING_FEE, "Dữ liệu trình diễn", source="demo")
             ticket._finish("cash" if i % 3 else "transfer", actor.id, entry + timedelta(minutes=rand.randint(20, 90)))
-        for i in range(12):
+        for i in range(open_per_zone * len(zones)):
             self._new_ticket(
-                vehicles[i], zones[i % 3], users[1].id, since - timedelta(minutes=5 + i * 4),
+                vehicles[i], zones[i % len(zones)], users[1].id, since - timedelta(minutes=5 + i * 4),
                 PARKING_FEE, "Dữ liệu trình diễn", source="demo",
             )
         params.set_param("uth_parking.demo_seeded", "1")

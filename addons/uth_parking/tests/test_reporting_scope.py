@@ -84,6 +84,34 @@ class TestReportingScope(TransactionCase):
             with self.assertRaises(ValidationError):
                 tickets.dashboard_data(source="guessed")
 
+    def test_dashboard_history_keeps_rolling_period_and_source(self):
+        local = ZoneInfo("Asia/Ho_Chi_Minh")
+        local_now = datetime(2026, 6, 15, 12, tzinfo=local)
+        day_start_utc = datetime(2026, 6, 14, 17)
+        inside = {
+            offset: self.create_ticket(i, "demo", day_start_utc - timedelta(days=offset), method="cash")
+            for i, offset in enumerate((0, 6, 7, 29, 30, 89, 90), 1)
+        }
+        self.create_ticket(8, "operation", day_start_utc, method="transfer")
+        self.create_ticket(9, "demo", day_start_utc + timedelta(days=1), method="transfer")
+        tickets = self.ticket_model.with_user(self.staff)
+        payments = self.payment_model.with_user(self.staff)
+
+        with (
+            patch("odoo.addons.uth_parking.models.dashboard.datetime", wraps=datetime) as dashboard_clock,
+            patch("odoo.addons.uth_parking.models.reports.datetime", wraps=datetime) as reports_clock,
+        ):
+            dashboard_clock.now.return_value = local_now
+            reports_clock.now.return_value = local_now
+            for days, period in ((7, "week"), (30, "recent_30"), (90, "recent_90")):
+                with self.subTest(days=days):
+                    expected = {visit.payment_ids.id for offset, visit in inside.items() if offset < days}
+                    dashboard = tickets.dashboard_data(days=days, source="demo")
+                    action = payments.open_revenue_details(period, source="demo")
+                    self.assertEqual({row["id"] for row in dashboard["recent_payments"]}, expected)
+                    self.assertEqual(set(payments.search(action["domain"]).ids), expected)
+                    self.assertIn("Trình diễn", action["name"])
+
     def test_demo_and_unverified_parked_tickets_keep_counting_toward_capacity(self):
         at = datetime(2026, 6, 15, 2)
         self.create_ticket(1, "demo", at)

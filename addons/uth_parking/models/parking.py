@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from collections.abc import Collection
+from string import ascii_lowercase, ascii_uppercase
 
 from psycopg2.errors import UniqueViolation
 
@@ -15,6 +16,7 @@ ADMIN = "uth_parking.group_parking_admin"
 PARKING_FEE = 5000
 DATA_SOURCES = [("operation", "Vận hành"), ("demo", "Trình diễn"), ("unknown", "Chưa xác minh")]
 PLATE_SEPARATORS = re.compile(r"[.\-\s]+")
+PLATE_UPPERCASE = str.maketrans(ascii_lowercase + "đ", ascii_uppercase + "Đ")
 PLATE_FORMAT = re.compile(
     r"([0-9]{2}) *(?:- *)?([A-Z][0-9A-Z]|M[ĐD][1-9]) *(?:- *)?([0-9]{2,3})\.?([0-9]{2})"
 )
@@ -22,7 +24,9 @@ PLATE_FORMAT = re.compile(
 
 def plate_key(env, value):
     # Horizontal spacing and separators are allowed only at the usual component boundaries.
-    match = PLATE_FORMAT.fullmatch(value.strip(" ").upper()) if isinstance(value, str) and len(value) <= 32 else None
+    match = None
+    if isinstance(value, str) and len(value) <= 32:
+        match = PLATE_FORMAT.fullmatch(value.strip(" ").translate(PLATE_UPPERCASE))
     if match and len(match[2]) == 3 and len(match[3]) != 3:
         match = None
     if not match:
@@ -33,7 +37,7 @@ def plate_key(env, value):
 def _plate_search_key(value):
     if not isinstance(value, str):
         return value
-    normalized = PLATE_SEPARATORS.sub("", value.upper()).replace("Đ", "D")
+    normalized = PLATE_SEPARATORS.sub("", value.translate(PLATE_UPPERCASE)).replace("Đ", "D")
     return normalized or value
 
 
@@ -367,13 +371,15 @@ class ParkingTicket(models.Model):
     def _check_in(self, plate, zone_id, allow_create, note=None, *, brand=None, model_name=None):
         require_group(self.env)
         plate = plate_key(self.env, plate)
-        zone = self.env["parking.zone"].sudo().browse(zone_id).exists()
+        zone = self.env["parking.zone"].browse(zone_id).exists()
         if not zone:
             raise UserError(_("Chọn khu vực giữ xe."))
+        zone.check_access("read")
         serialize(zone)
         if not zone.active:
             raise UserError(_("Khu vực đã ngừng hoạt động."))
-        vehicle = self.env["parking.vehicle"].sudo().with_context(active_test=False).search([("plate", "=", plate)], limit=1)
+        vehicles = self.env["parking.vehicle"]
+        vehicle = vehicles.with_context(active_test=False).search([("plate", "=", plate)], limit=1)
         if not vehicle and not allow_create:
             raise UserError(_("Chưa có biển số này. Chọn tạo nhanh xe máy để tiếp tục."))
         tickets = self.sudo()
@@ -389,7 +395,7 @@ class ParkingTicket(models.Model):
         with self.env.cr.savepoint():
             if not vehicle:
                 try:
-                    vehicle = self.env["parking.vehicle"].sudo().create({
+                    vehicle = vehicles.create({
                         "plate": plate, "brand": brand or False, "model_name": model_name or False,
                     })
                 except UniqueViolation as error:

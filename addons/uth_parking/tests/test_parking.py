@@ -551,11 +551,40 @@ class TestParking(TransactionCase):
 
     def test_plate_rejects_ambiguous_or_control_characters(self):
         for invalid in ("59A1-----12345", "59A1\n12345", "59A-123.45", "----", "59MĐ11234",
-                        "59-A1\u200b123.45", " " * 40 + "59A112345"):
+                        "59-A1\u200b123.45", "59-\u00df 12345", "59-A\u017f 12345", "59-A\u0131 12345",
+                        "59-A\u212a 12345", " " * 40 + "59A112345"):
             with self.subTest(plate=invalid), self.assertRaisesRegex(ValidationError, "Biển số xe máy"):
                 self.park(invalid)
         self.assertEqual(self.park(" 59 - a1 123.45 ").plate, "59A112345")
         self.assertEqual(self.park("59-AA 1234").plate, "59AA1234")
+
+    def test_plate_search_does_not_alias_non_ascii_letters(self):
+        vehicle_model = self.env["parking.vehicle"].with_user(self.staff)
+        vehicle = vehicle_model.create({"plate": "59-SS 12345"})
+        self.assertEqual(vehicle_model.search([("plate", "=", "59-ss 12345")]), vehicle)
+        self.assertFalse(vehicle_model.search([("plate", "=", "59-\u00df 12345")]))
+
+    def test_demo_seed_preserves_existing_zone_capacity(self):
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param("uth_parking.demo_seeded", False)
+        zone = self.env.ref("uth_parking.zone_a")
+        zone.capacity = zone.parked_count + 4
+        existing_ticket = self.tickets._check_in("59-AZ 987.65", zone.id, True)
+        zone_base = (zone.capacity, zone.parked_count, zone.active, zone.revision)
+        targets = ("parking.ticket", "parking.payment", "parking.vehicle", "res.users", "hr.employee", "parking.operator")
+        initial_counts = {model: self.env[model].sudo().with_context(active_test=False).search_count([]) for model in targets}
+        with self.assertRaisesRegex(UserError, "4 chỗ trống"), self.env.cr.savepoint():
+            self.env["parking.ticket"]._seed_demo("test-demo-only")
+        self.assertFalse(params.get_param("uth_parking.demo_seeded"))
+        self.assertEqual((zone.capacity, zone.parked_count, zone.active, zone.revision), zone_base)
+        self.assertEqual(existing_ticket.state, "parked")
+        self.assertEqual(
+            {model: self.env[model].sudo().with_context(active_test=False).search_count([]) for model in targets},
+            initial_counts,
+        )
+        params.set_param("uth_parking.demo_seeded", "1")
+        self.env["parking.ticket"]._seed_demo("test-demo-only")
+        self.assertEqual(self.env["parking.ticket"].sudo().search_count([]), initial_counts["parking.ticket"])
 
     def test_zone_normalization_and_capacity_limits(self):
         zones = self.env["parking.zone"].with_user(self.staff)

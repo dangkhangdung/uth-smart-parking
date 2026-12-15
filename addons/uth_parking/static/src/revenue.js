@@ -3,6 +3,8 @@ import { Component, onMounted, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { user } from "@web/core/user";
+import { session } from "@web/session";
 
 const number = new Intl.NumberFormat("vi-VN");
 
@@ -14,8 +16,9 @@ class ParkingReport extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.report = this.constructor.report;
-        this.periodKey = `uth_parking.${this.report.id}_period`;
-        this.sourceKey = `uth_parking.${this.report.id}_source`;
+        const storageKey = `uth_parking.${session.db}.${user.userId}.${this.report.id}`;
+        this.periodKey = `${storageKey}.period`;
+        this.sourceKey = `${storageKey}.source`;
         this.loadSequence = 0;
         this.periods = [
             ["today", "Hôm nay"],

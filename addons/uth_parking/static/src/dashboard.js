@@ -121,8 +121,9 @@ class ParkingDashboard extends Component {
         this.state.opening = true;
         this.state.error = "";
         try {
+            const period = this.state.days === 7 ? "week" : `recent_${this.state.days}`;
             const action = await this.orm.call(
-                "parking.payment", "open_revenue_details", ["all", false, this.state.source]
+                "parking.payment", "open_revenue_details", [period, false, this.state.source]
             );
             await this.action.doAction(action);
         } catch (error) {
