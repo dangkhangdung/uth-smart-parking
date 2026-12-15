@@ -225,7 +225,40 @@
         .text-truncate { white-space: normal; overflow-wrap: anywhere; }
     }
 
-    .o_uth_payment_list .o_list_table :is(th[data-name="name"], td[name="name"]) {
-        min-width: 118px;
+    .o_uth_analysis .o_pivot {
+        max-inline-size: calc(100% - 2rem);
+        overflow-x: auto;
+
+        table { min-inline-size: max-content; }
+        tbody th:first-child {
+            position: sticky;
+            inset-inline-start: 0;
+            z-index: 1;
+            background-color: var(--o-view-background-color, #fff);
+            box-shadow: 1px 0 0 #d4e2f0;
+        }
+    }
+
+    // Group headers use native colspans and keep their original columns.
+    .o_uth_payment_list .o_list_table:not(:has(.o_group_header)) {
+        th[data-name]:not([data-name="plate"]):not([data-name="amount"]):not([data-name="method"]),
+        td[name]:not([name="plate"]):not([name="amount"]):not([name="method"]) {
+            display: none !important;
+        }
+
+        // Recalculate widths when columns are hidden on narrow screens.
+        th[data-name] { width: auto !important; }
+
+        :is(th[data-name="method"], td[name="method"]) {
+            padding-inline-start: .85rem;
+            white-space: normal;
+        }
+
+        :is(th[data-name="amount"], td[name="amount"]) {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        tfoot td:not(:has(span)):not(:first-child) { display: none; }
     }
 }

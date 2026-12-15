@@ -23,3 +23,16 @@
         --btn-active-border-color: #003b71;
     }
 }
+
+.uth-login-mark {
+    display: inline-grid;
+    place-items: center;
+    padding: .55rem 1rem;
+    border: 1px solid #d4e2f0;
+    border-radius: .75rem;
+    background: #ecf4fc;
+    color: #003b71;
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+}

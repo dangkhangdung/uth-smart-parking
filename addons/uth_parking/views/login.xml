@@ -1,5 +1,18 @@
 <odoo>
+    <template id="parking_login_brand" inherit_id="web.login_layout" name="UTH login branding">
+        <xpath expr="//img[contains(@t-attf-src, '/web/binary/company_logo')]" position="before">
+            <t t-set="parking_company" t-value="request.env['res.users'].sudo().browse(request.session.uid or 1).company_id if parking_login_brand and request.db else False"/>
+            <span t-if="parking_login_brand and (not parking_company or parking_company.uses_default_logo or not parking_company.logo_web)"
+                  class="uth-login-mark" aria-label="UTH">UTH</span>
+        </xpath>
+        <xpath expr="//img[contains(@t-attf-src, '/web/binary/company_logo')]" position="attributes">
+            <attribute name="t-if">not parking_login_brand or (parking_company and not parking_company.uses_default_logo and parking_company.logo_web)</attribute>
+        </xpath>
+    </template>
     <template id="parking_login" inherit_id="web.login" name="Đăng nhập UTH Smart Parking">
+        <xpath expr="//t[@t-call='web.login_layout']" position="inside">
+            <t t-set="parking_login_brand" t-value="True"/>
+        </xpath>
         <xpath expr="//form[hasclass('oe_login_form') or contains(@t-attf-class, 'oe_login_form')]" position="attributes">
             <attribute name="t-attf-class" add="uth-parking-login" separator=" "/>
         </xpath>
